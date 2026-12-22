@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Riptide · Palm Bay</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081423">
+<style>@@ui.css@@</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="surf" viewBox="0 0 32 32"><path d="M3.2 28.8c.4-6.2 3.5-13.3 8.7-18.5C17.8 4.4 25 2.6 29.5 2.5c-.1 5.1-2.4 12.2-7.7 17.5C16 25.8 9.2 28.4 3.2 28.8Z"/><path d="m4 28 22.6-22.6M6.4 17.5l8 8m-6-11 9 9"/></symbol>
+<symbol id="ski" viewBox="0 0 32 32"><path d="m2 18 3.5 4H22c4-1.6 7-5.7 8-8.5l-16 3-5-2H3l2.5 3.1zm11-1.8 5.5-3.7L17 8h-3m4 1 7.6 5.1M2 26q2.3 1.4 5 0 2.5-1.4 5 0 2.5 1.4 5 0 2.5-1.4 5 0 2.5 1.4 5 0"/></symbol>
+<symbol id="pad" viewBox="0 0 32 32"><path d="M11 8c-5-1-7 2-8 8L2 22c-.5 4.5 3.3 5 5.5 3l4-4h9l4 4c2.3 2 6 1.5 5.5-3l-1-6c-1-6-3-9-8-8q-5 1-10 0Z"/><path d="M7 15h6m-3-3v6m11-2h.2m2.8-3h.2" stroke-width="2.6"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Zm12.6 0c1.7 1.7 1.7 4.3 0 6M18.5 6a8 8 0 0 1 0 12"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Zm13.5.5 5 5m0-5-5 5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="resume" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9Z"/></symbol>
+<symbol id="restart" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.4 7M3 4v6h6"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="m9 5-7 7 7 7m-7-7h20"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M12 2v3M4 6l2 2m14-2-2 2M2 12h1m18 0h1M6 17a6 6 0 1 1 12 0"/></symbol>
+<symbol id="wave" viewBox="0 0 32 32"><path d="M2 24c11-1 7-18 19-18q7 0 9 7c-5.5-4-11.5 1-10 6q1.8 5.3 10 4M2 28h28M8 24c4.5-1 4.7-6.5 7-7-1 4 1 6 3 7Z"/></symbol>
+<symbol id="waves" viewBox="0 0 24 24"><path d="M2 7q2-2 5 0t5 0 5 0 5 0M2 12q2-2 5 0t5 0 5 0 5 0M2 17q2-2 5 0t5 0 5 0 5 0"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 22S4.5 14 4.5 9a7.5 7.5 0 1 1 15 0C19.5 14 12 22 12 22Z"/><circle cx="12" cy="9" r="2.6"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path stroke-width="2.8" d="m5 6 6 6-6 6m8-12 6 6-6 6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="enter" viewBox="0 0 24 24"><path d="M20 5v10H4l4-4m-4 4 4 4"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 21V3L4 11m8-8 8 8"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18l-8-8m8 8 8-8"/></symbol>
+</defs>
+</svg>
+<canvas id="world"></canvas>
+<main id="home">
+ <div class="location"><svg><use href="#pin"/></svg>Palm Bay <i></i><svg><use href="#sun"/></svg>18:42</div>
+ <section id="title">
+  <h1 aria-label="Riptide"><canvas id="logo" width="1600" height="562"></canvas></h1>
+  <nav id="choices" aria-label="Main menu">
+   <button class="choice chosen" data-do="surf"><svg><use href="#surf"/></svg>Surf<span></span><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="ski"><svg><use href="#ski"/></svg>Jet Ski<span></span><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="help"><svg><use href="#pad"/></svg>Controls<span></span><svg><use href="#go"/></svg></button>
+  </nav>
+ </section>
+ <div id="condition"><svg><use href="#waves"/></svg><div><small>Conditions</small><strong id="tideName" aria-live="polite">High tide</strong></div><button aria-label="Previous tide" class="tiny" data-do="prev"><svg><use href="#prev"/></svg></button><button aria-label="Next tide" class="tiny" data-do="next"><svg><use href="#next"/></svg></button></div>
+ <div id="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd><svg><use href="#enter"/></svg></kbd> Select</div>
+</main>
+<div id="hud" hidden>
+ <div class="metrics"><div><small id="sport"></small><b id="speed">0</b> <em>km/h</em></div><div><small>Score</small><b id="points">0</b></div></div>
+ <div id="banner"></div>
+ <div id="callout"></div>
+ <div id="dist"></div>
+ <div id="rideTips"></div>
+ <div id="mobile"><div><button aria-label="Steer left" data-key="KeyA"><svg><use href="#prev"/></svg></button><button aria-label="Steer right" data-key="KeyD"><svg><use href="#next"/></svg></button></div><div><button data-key="KeyC" id="dive"><svg><use href="#down"/></svg></button><button data-key="KeyW" id="gas">Go</button><button aria-label="Jump" data-key="Space"><svg><use href="#up"/></svg></button></div></div>
+</div>
+<div id="shade" hidden>
+ <section id="pauseMenu" hidden>
+  <small id="stats"></small><h2>Paused</h2>
+  <nav id="pauseOptions">
+   <button class="choice" data-do="resume"><svg><use href="#resume"/></svg>Resume<span></span><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="other"><svg><use id="otherIcon" href="#ski"/></svg><label id="otherName">Jet Ski</label><span></span><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="restart"><svg><use href="#restart"/></svg>Restart<span></span><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="help"><svg><use href="#pad"/></svg>Controls<span></span><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="home"><svg><use href="#back"/></svg>Main menu<span></span><svg><use href="#go"/></svg></button>
+  </nav>
+ </section>
+ <section id="help" hidden>
+  <button data-do="close" aria-label="Close controls" class="round"><svg><use href="#close"/></svg></button>
+  <h2>Controls</h2>
+  <p>The run starts automatically. Hold a turn offshore to catch a wave, then release to carve away. Jump near a crest for more air. Gold rings give you a speed boost.</p>
+  <div id="bindings"></div>
+  <p class="touchHelp">Use the arrows to steer and jump. Hold GO for speed and the down arrow to dive or brake. Switch rides in the pause menu.</p>
+  <button class="ok" data-do="close">Back</button>
+ </section>
+</div>
+<header><button class="round" data-do="camera" id="cameraButton" aria-label="Rider camera" title="Switch view (V)" hidden><svg><use href="#camera"/></svg></button><button class="round" data-do="mute" aria-label="Mute sound"><svg><use id="audioIcon" href="#speaker"/></svg></button><button class="round" data-do="full" aria-label="Fullscreen"><svg><use id="fsIcon" href="#expand"/></svg></button><button class="round" id="pauseButton" aria-label="Pause game" data-do="pause" hidden><svg><use href="#pause"/></svg></button></header>
+<div id="error" hidden></div>
+<img id="skyImage" hidden alt="" src="data:image/webp;base64,@@assets/sunset.webp@@">
+<script>
+"use strict";
+const modelData="@@assets/athlete.bin@@";
+@@logo.js@@
+@@math.js@@
+@@physics.js@@
+@@gl.js@@
+@@scenery.js@@
+@@surfer.js@@
+@@audio.js@@
+@@main.js@@
+</script>
+<!--
+CC0 MakeHuman mesh and weights. Additional notices and font licenses
+@@assets/barlow.txt@@
+@@assets/barlowcondensed.txt@@
+-->
+</body></html>
