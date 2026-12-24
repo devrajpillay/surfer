@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-const code = ["math.js", "racing.js", "physics.js"]
+const code = ["math.js", "motion.js", "racing.js", "physics.js", "surfer.js"]
   .map((name) => readFileSync(new URL(name, import.meta.url), "utf8"))
   .join("\n");
 runInNewContext(
@@ -113,6 +113,47 @@ for(const duration of [180,300]){
  tick(.5);assert.equal(P.z,end);
  console.log(duration/60+' minute race passed, placed '+P.race.place+' of 6');
 }
+// Every character should animate on each craft. Sample the wrist and ankle
+// transforms during a sprint, a sharp turn and an underwater launch.
+for(chosenRider=0;chosenRider<crew.length;chosenRider++){
+  tide=chosenRider%3;
+  for(const ski of [true,false]){
+    createState(ski,ski?180:0);
+    assert.equal(P.person,chosenRider);
+    const ids=[P,...P.rivals].map(r=>r.person);
+    assert.equal(new Set(ids).size,6);
+    assert.ok(P.rivals.every(a=>a.name===crew[a.person].name && a.paint===crew[a.person].color));
+    keys.KeyW=true;
+    let maxLean=0,compression=0,launched=false;
+    for(let k=0;k<12*120;k++){
+      keys.KeyD=k>=611&&k<750;
+      keys.KeyA=k>=750&&k<830;
+      if(k===745)startDive();
+      if(!ski)keys.KeyC=k>850&&k<998;
+      simulate(1/120);
+      if(k%15)continue;
+      const bones=poseBones(P);
+      assert.equal(bones.length,16);
+      assert.ok(bones.flat().every(Number.isFinite));
+      for(const a of [P,...P.rivals]){
+        const m=a.motion;
+        assert.ok([a.y,a.pitch,a.bank,m.tilt,m.compress,m.head,m.hair,m.drive].every(Number.isFinite));
+      }
+      if(ski)for(const side of [-1,1]){
+        const hand=point(bones[side===1?15:14],[.496*side,1.091,-.208]);
+        const foot=point(bones[side===1?11:6],[.202*side,.073,-.012]);
+        assert.ok(len(sub(hand,[side*.342,1.18,-.264]))<.012);
+        assert.ok(len(sub(foot,[side*.372,.53,-.095]))<.005);
+      }
+      launched ||= P.launch;
+      maxLean=max(maxLean,abs(P.motion.tilt));
+      compression=max(compression,P.motion.compress);
+    }
+    assert.ok(maxLean>.32 && compression>.14);
+    assert.equal(launched,ski);
+  }
+}
+console.log('All six rider rigs passed on both craft');
 `,
   { assert, console },
 );

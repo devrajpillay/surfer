@@ -1,0 +1,254 @@
+/* Square cells on one two-row portrait sheet. Backgrounds live on a square
+   child so resizing, skew and zoom never reveal a neighboring rider. */
+.portrait {
+  display: block;
+  position: relative;
+  aspect-ratio: 1;
+  background: url(data:image/webp;base64,@@assets/riders.webp@@);
+  background-size: 300% 200%;
+  background-position: calc(var(--x) * 50%) calc(var(--y) * 100%);
+}
+#changeRider {
+  --size: clamp(42px, 3.35vw, 56px);
+  height: var(--size);
+  gap: 0.68em;
+  border-radius: 4em;
+  background: #0a101f99;
+  backdrop-filter: blur(10px);
+  padding: 0 0.82em 0 0;
+  border: 1px solid #fff5;
+  text-align: left;
+}
+#changeRider:hover {
+  border-color: var(--gold);
+  background: #0a101fc4;
+}
+#changeRider small {
+  font-size: clamp(9px, 0.66vw, 12px);
+  color: var(--gold);
+  line-height: 1;
+}
+#changeRider b {
+  display: block;
+  font: italic clamp(16px, 1.19vw, 22px) / 1.05 Sport;
+  letter-spacing: 0.03em;
+}
+#changeRider svg {
+  width: 0.98em;
+}
+#riderFace {
+  height: var(--size);
+  border-radius: 50%;
+  border: 2px solid var(--color);
+}
+#lineup {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  overflow: hidden;
+  background: linear-gradient(0deg, #040f21ec, #0e183e77 85%, #071026b3);
+}
+#lineup:before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #040e19dd, #11153677),
+    var(--coast) center 55% / cover;
+  filter: blur(9px) saturate(1.15);
+}
+#lineup .round {
+  position: absolute;
+  left: var(--margin);
+  top: var(--top);
+}
+#pickHeading {
+  margin: 0;
+  font: italic min(6vw, 9.2vh) / 0.94 Sport;
+  letter-spacing: -0.02em;
+  text-shadow: 0 4px 17px #06102699;
+}
+#pickHeading i {
+  color: var(--gold);
+}
+#riderOptions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.85vh;
+  width: min(84vw, 112vh, 1310px);
+  transform: skewX(-5deg);
+}
+.choiceCard {
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  border-radius: 0.33em;
+  aspect-ratio: 1.14;
+  box-shadow: 0 10px 26px #04091864;
+  transition:
+    transform 0.19s,
+    box-shadow 0.19s;
+}
+.choiceCard .portrait {
+  position: absolute;
+  left: -5%;
+  width: 110%;
+  top: 50%;
+  transform: translateY(-48%) skewX(5deg);
+  transition: transform 0.32s;
+}
+.choiceCard:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #020917ef, #04102200 40%);
+  border-bottom: 0.27em solid var(--color);
+}
+.choiceCard b {
+  position: absolute;
+  left: 7%;
+  bottom: 5%;
+  font: italic min(3.2vw, 4.5vh, 55px) / 1 Sport;
+  transform: skewX(5deg);
+  z-index: 2;
+  text-shadow: 0 2px 9px #0008;
+  letter-spacing: 0.03em;
+}
+.choiceCard i {
+  position: absolute;
+  right: 5%;
+  top: 6%;
+  z-index: 2;
+  width: clamp(22px, 2vw, 38px);
+  aspect-ratio: 1;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 50%;
+  display: none;
+  place-items: center;
+  transform: skewX(5deg);
+}
+.choiceCard i svg {
+  width: 67%;
+  stroke-width: 3;
+}
+.choiceCard[aria-pressed="true"] i {
+  display: grid;
+}
+.choiceCard.chosen {
+  box-shadow:
+    0 0 0 0.25em var(--gold),
+    0 5px 23px #0b0b1799;
+  z-index: 3;
+  transform: scale(1.018);
+}
+.choiceCard.chosen b {
+  color: var(--gold);
+}
+.choiceCard.chosen .portrait {
+  transform: translateY(-48%) skewX(5deg) scale(1.04);
+}
+@media (max-aspect-ratio: 1/1) {
+  #riderOptions {
+    grid-template-columns: repeat(2, 1fr);
+    width: min(84vw, 55vh);
+    gap: 1.65vh;
+    transform: skewX(-3deg);
+  }
+  #lineup {
+    gap: 3vh;
+    padding-top: 8vh;
+  }
+  #pickHeading {
+    font-size: min(10.3vw, 6.25vh);
+  }
+  .choiceCard {
+    aspect-ratio: 1;
+  }
+  .choiceCard b {
+    font-size: min(6.7vw, 3.4vh);
+  }
+}
+@media (max-width: 730px) {
+  #changeRider {
+    --size: 36px;
+    font-size: 12px;
+    gap: 0.52em;
+  }
+  #changeRider b {
+    font-size: 15px;
+  }
+  #changeRider small {
+    font-size: 8px;
+  }
+}
+@media (max-width: 482px) {
+  .location {
+    font-size: 0;
+    gap: 0;
+  }
+  .location svg {
+    display: none;
+  }
+  .location:before {
+    content: "Palm Bay";
+    font: 12px Barlow;
+    letter-spacing: 0.14em;
+  }
+}
+@media (max-height: 575px) and (orientation: landscape) {
+  #changeRider {
+    --size: 32px;
+    font-size: 12px;
+  }
+  #changeRider small {
+    font-size: 8px;
+  }
+  #changeRider b {
+    font-size: 14px;
+  }
+  #lineup {
+    padding-top: 3vh;
+  }
+  #riderOptions {
+    width: min(75vw, 112vh);
+    gap: 2vh;
+  }
+  .choiceCard.chosen {
+    box-shadow: 0 0 0 0.12em var(--gold);
+  }
+  #pickHeading {
+    font-size: min(5.8vw, 8vh);
+  }
+  .choiceCard i {
+    width: 17px;
+  }
+}
+@media (max-aspect-ratio: 8/5) and (orientation: landscape) {
+  #pickHeading {
+    font-size: 5.4vw;
+  }
+  #lineup {
+    padding-top: 8vh;
+  }
+  #riderOptions {
+    width: min(77vw, 103vh);
+  }
+}
+
+@media (max-height: 405px) and (orientation: landscape) {
+  #callout {
+    bottom: 29%;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #hud.racing #startLights {
+    top: max(29%, 152px);
+  }
+}

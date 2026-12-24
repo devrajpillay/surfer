@@ -133,6 +133,20 @@ function beachTown() {
       }
     }
   }
+  // The inland promenade comes into view with the forward tracking camera.
+  for (let j = -8; j <= 8; j++) {
+    const x = j * 4.6 + rand() * 2,
+      z = 29 + rand() * 7;
+    palm(x, z, 5 + rand() * 4, rand() * 2.5 - 1);
+    const height = 4 + rand() * 12;
+    const shade = blend(hex(0xf8b492), hex(0x66bfc9), rand());
+    const back = 44 + rand() * 7;
+    g.box([x, 3 + height * 0.5, back], [4.65, height, 6], shade);
+    for (let f = 5; f < 3 + height; f += 2.25) {
+      g.box([x, f, back - 3], [3.99, 1.05, 0.12], hex(0x355567));
+      g.box([x, f + 0.57, back - 3], [4.8, 0.14, 0.75], chalk);
+    }
+  }
   // Elevated lifeguard hut and railings.
   for (const x of [-9.3, -6.9]) for (const z of [5, 7.5]) g.box([x, 1.52, z], [0.15, 2.65, 0.15], chalk);
   g.box([-8.1, 2.72, 6.2], [4.6, 0.22, 3.7], chalk);
@@ -215,7 +229,7 @@ function buildScene() {
   fish.ell([-0.012, 0, 0], [0.042, 0.113, 0.059], carbon, identity, 5, 7);
   return {
     town: beachTown(),
-    fleet: grid.map((r) => [makeOpponent(r, false), makeOpponent(r, true)]),
+    fleet: crew.map((r) => [makeOpponent(r.color, false), makeOpponent(r.color, true)]),
     checker: buoyMesh(true),
     buoy: buoyMesh(false),
     city: metropolis(),
@@ -223,11 +237,11 @@ function buildScene() {
     gate: targetMesh(),
     wing: wing.finish(),
     fish: fish.finish(),
-    man: athlete(),
-    hair: hairMesh(),
+    bodies: [athlete(modelData), athlete(femaleModel)],
+    heads: crew.map(headGear),
     board: boardMesh(),
     fins: finMesh(),
-    jet: jetMesh(),
+    jets: crew.map((r) => jetMesh(r.color)),
     spray: mesh([], null, [3, 3], true),
     foam: mesh([], null, [3, 3, 3], true),
   };
@@ -252,7 +266,8 @@ function environment() {
     return;
   }
   drawFleet();
-  if (p.z > -12) solid(assets.town);
+  if (p.z > -12 || (frontView && p.z > -150)) solid(assets.town);
+  if (frontView) solid(assets.city, mul(shift(p.x + 31, 0, min(0, p.z + 132) - 46), ry(PI * 0.73)), 6);
   solid(assets.city, shift(p.x * 0.96, 0, p.z * 0.82), 6);
   for (let i = 0; i < 4; i++) {
     let x = p.x + [-46, 64, 108, -88][i] + 10 * sin(i * 8 + t * 0.056),

@@ -183,15 +183,32 @@ layout(location=3) in vec4 ids;
 layout(location=4) in vec4 weights;
 out vec3 world,N,rgb,local;
 out float cloth;
-uniform mat4 bones[14];
+uniform mat4 bones[16];
+uniform vec4 profile;
 uniform int kind;
 void main(){
  mat4 M=model;cloth=0.;
  if(kind==1){
   M*=bones[int(ids.x)]*weights.x+bones[int(ids.y)]*weights.y+bones[int(ids.z)]*weights.z+bones[int(ids.w)]*weights.w;
+  if(ids.x==8.||ids.x==13.){
+    float side=sign(position.x);
+    vec3 wrist=vec3(side*.496,1.091,-.208);
+    float along=dot(position-wrist,normalize(vec3(side*.046,-.081,-.123)));
+    float hinge=smoothstep(-.023,.027,along);
+    M=M*(1.-hinge)+(model*bones[side<0.?14:15])*hinge;
+  }
   cloth=float(ids.x<6.5||ids.x==9.||ids.x==10.||ids.x==11.);
  }
- world=(M*vec4(position,1.)).xyz;
+ vec3 body=position;
+ if(kind==1){
+  float torso=smoothstep(.83,1.33,body.y)*(1.-smoothstep(1.4,1.54,body.y));
+  float head=smoothstep(1.51,1.56,body.y);
+  // Taper body differences at the wrists and ankles to retain contact.
+  float fit=(1.-smoothstep(.22,.45,abs(body.x)))*smoothstep(.12,.5,body.y);
+  body.x*=1.+fit*(profile.y-1.)*(.3+.7*torso+.37*head);
+  body.z*=1.+fit*(profile.y-1.)*(.47+.59*torso-.43*head);
+ }
+ world=(M*vec4(body,1.)).xyz;
  N=mat3(M)*normal;rgb=color;local=position;
  if(shadowPass>.5){
   float height=max(0.,world.y-beach(world.xz));
@@ -205,6 +222,8 @@ in vec3 world,N,rgb,local;
 in float cloth;
 uniform int kind;
 uniform bool lifeVest;
+uniform vec4 profile;
+uniform vec3 skinTone,trim;
 out vec4 outColor;
 void main(){
  if(shadowPass>.5){
@@ -218,17 +237,39 @@ void main(){
  if(kind==1){
   vec2 uv=(local.xy+local.z*vec2(.73,.38));
   float h=local.y;
-  base=vec3(.745,.392,.243)*(.9+.17*n(uv*5.)+.095*n(uv*.8));
-  shine=.37;
-  if(cloth>.4&&h>.556&&h<1.04){
-   float hem=h+.014*sin(local.x*17.);
-   base=vec3(.068,.078,.111)*(.84+.25*n(uv*4.));
-   if((hem>.594&&hem<.629)||(hem>.647&&hem<.666))base=vec3(1.,.59,.042);
-   if(h>1.002)base*=.55;
-   shine=.09;
+  bool woman=profile.x>.5;
+  float edge=abs(local.x);
+  base=skinTone*(.91+.14*n(uv*5.)+.1*n(uv*.8));
+  shine=.28;
+  if(h>1.512 && local.z<-.083){
+   float lips=length(vec2(local.x/.024,(h-1.588+.002*cos(113.*local.x))/.009));
+   float jaw=1.-smoothstep(1.555+edge,1.577+edge,h);
+   float stubble=max(jaw,1.-smoothstep(.007,.015,abs(h-1.602)+.16*edge));
+   base*=1.-profile.z*stubble*(.56+.25*n(uv*71.));
+   base=mix(base,base*vec3(1.03,.47,.54),(.65+.26*profile.x)*(1.-smoothstep(.62,1.12,lips)));
+   if(h>1.67 && h<1.702 && edge>.013 && edge<.065 && abs(h-1.678-.004*sin(68.*edge))<.0042)base*=.24;
+   if(profile.w>4.5&&h>1.608&&h<1.655)base*=1.-.31*smoothstep(.78,.87,n(uv*49.));
+  }
+  float hem=h+.009*sin(local.x*17.);
+  if(cloth>.4 && hem>(woman?.691:.562) && h<(woman?1.054:1.04)){
+    float band=hem+(woman?-.692:-.562)-edge*.157;
+    base=vec3(.058,.074,.105)*(.85+.31*n(uv*6.));
+    if((band>.02&&band<.061)||(band>.076&&band<.09)||edge>.223)base=trim;
+    if(h>1.001)base*=.57;
+    shine=.11;
+  }
+  // Opaque performance top with contrasting collar, side binding and back panel.
+  float neck=1.415+.084*smoothstep(.022,.116,edge);
+  if(woman && cloth>.28 && h>1.137 && h<neck && edge<.187){
+   float seam=edge+.04*smoothstep(1.305,1.43,h);
+   base=vec3(.043,.059,.094)*(.9+.24*n(uv*6.));
+   float panel=h+.55*edge;
+   if(seam>.144||neck-h<.017||h<1.163||abs(panel-1.325)<.013)base=trim;
+   if(local.z>0.&&edge<.044&&abs(h-1.36-.54*edge)<.012)base=trim;
+   if(h<1.146||seam>.184)base*=.46;
+   shine=.24;
   }
   // Close-fitting life vest with side panels, straps and twin chevrons.
-  float edge=abs(local.x);
   if(lifeVest&&cloth>.4&&h>1.015&&h<1.49&&edge<.185&&
      h<1.43+min(.06,edge*.85)){
     float band=h-.52*edge;
@@ -239,12 +280,12 @@ void main(){
     shine=.26;
   }
   if(cloth<.4&&local.x<-.478&&local.y>1.084&&local.y<1.115)base=vec3(.045,.061,.073);
-  if(h>1.51&&h<1.54&&abs(local.x)<.09)base*=.38;
+  base*=1.-.24*(1.-smoothstep(.002,.043,abs(h-1.527)))*(1.-smoothstep(.055,.098,edge));
  }else if(kind==2){
   float stripe=local.z+local.x*.77;
   float edge=abs(local.x);
   if((stripe>.43&&stripe<.57)||abs(local.x)<.004)base=vec3(.042,.053,.07);
-  if(stripe>.6&&stripe<.73)base=vec3(1.,.63,.018);
+  if(stripe>.6&&stripe<.73)base=trim;
   if(stripe>.76&&stripe<.79)base=vec3(.05,.06,.09);
   if(edge<.185&&local.z>.16&&local.z<.78&&local.y>.013){
     base=vec3(.064,.083,.102)*(.87+.15*sin(local.z*291.)*sin(local.x*330.));
@@ -257,6 +298,11 @@ void main(){
  float spec=pow(max(0.,dot(reflect(ray,normal),sun)),52.);
  color+=vec3(1.,.53,.22)*(shine*spec*3.+rim*(.16+.55*diffuse));
  color+=vec3(.52,.67,.97)*shine*pow(max(0.,reflect(ray,normal).y),6.)*.41;
+ if(kind==7){
+    vec3 mirror=reflect(ray,normal);
+    color=mix(rgb*.24,vec3(.1,.13,.17)+.78*rgb,smoothstep(-.06,.45,mirror.y));
+    color+=.52*horizon(mirror)*smoothstep(0.,.8,mirror.y);
+ }
  if(kind==4)color=rgb;
  if(kind==6){
    // Louvered facades, concrete piers and windows.
@@ -478,14 +524,30 @@ function render() {
   const p = P,
     aspect = canvas.width / canvas.height;
   const fov =
-    (firstPerson ? 1.29 : 1.027) +
+    (frontView ? 0.865 : firstPerson ? 1.29 : 1.027) +
     min(0.34, max(0, 1.32 - aspect) * 0.32) +
     p.speed * 0.0044 +
     0.021 * p.boost +
     0.13 * smooth(0, 2.6, p.burst) -
     0.106 * p.under;
   let camera;
-  if (firstPerson) {
+  if (frontView) {
+    // Close tracking view from off the bow. Lift over approaching crests.
+    const carried = 1 - smooth(0, 1, p.pop),
+      yaw = p.heading + 0.43 - 0.91 * carried;
+    const dist = p.ski ? 3.68 : 3.13;
+    const x = p.x + dist * sin(yaw),
+      z = p.z - dist * cos(yaw);
+    const y = p.y + (p.ski ? 1.82 : 1.31) + 0.145 * p.pitch;
+    let safe = max(y, wave(x, z) + 0.68);
+    // Lift over any shorter crests between the bow camera and the rider.
+    for (const f of [0.48, 0.72]) {
+      const water = wave(mix(p.x, x, f), mix(p.z, z, f));
+      safe = max(safe, p.y + 0.73 + (water - p.y - 0.58) / f);
+    }
+    renderEye = [x, mix(safe, y, smooth(0.08, 0.5, p.under)), z];
+    camera = view(renderEye, [p.x, p.aim[1] - 0.13 * carried + 0.079 * p.pitch, p.z], -p.roll * 0.4);
+  } else if (firstPerson) {
     const h = p.run
       ? 1.595 + 0.032 * sin(2 * p.phase)
       : p.ski
@@ -507,7 +569,7 @@ function render() {
   use(programs.water);
   gl.uniform1f(active.seabed, 0);
   draw(ocean);
-  if (p.z > -10 || underwater) {
+  if (p.z > -10 || underwater || (frontView && p.z > -150)) {
     gl.uniform1f(active.seabed, 1);
     draw(ocean);
   }
@@ -519,7 +581,7 @@ function render() {
   draw(quad);
   gl.depthMask(true);
   use(programs.solid);
-  gl.uniform1i(active.lifeVest, p.ski ? 1 : 0);
+
   environment();
   rider();
   if (p.run) {

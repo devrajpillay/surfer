@@ -1,7 +1,10 @@
 const el = (id) => document.getElementById(id);
 let firstPerson = false,
+  frontView = false,
   state = "home",
   fromHelp = "home",
+  fromLineup = "home",
+  fromChoice = 0,
   choice = 0,
   ready = false,
   last = 0,
@@ -9,6 +12,8 @@ let firstPerson = false,
   fpsTime = 0,
   fpsFrames = 0;
 try {
+  const saved = Number(localStorage.getItem("riptide.rider"));
+  if (Number.isInteger(saved) && crew[saved]) chosenRider = saved;
   best = max(0, Number(localStorage.getItem("riptideBest")) || 0);
 } catch {}
 const coarse = matchMedia("(pointer:coarse)").matches;
@@ -28,6 +33,31 @@ el("bindings").innerHTML = bindings
       "<div>" + name + "<span>" + list.map((s) => "<kbd>" + s + "</kbd>").join("") + "</span></div>",
   )
   .join("");
+function paintPortrait(node, i) {
+  node.style.setProperty("--x", i % 3);
+  node.style.setProperty("--y", floor(i / 3));
+  node.style.setProperty("--color", "#" + crew[i].color.toString(16).padStart(6, "0"));
+}
+function selectRider(i) {
+  chosenRider = i;
+  paintPortrait(el("riderFace"), i);
+  el("riderName").textContent = crew[i].name;
+  el("changeRider").ariaLabel = "Choose rider, currently " + crew[i].name;
+  for (const [n, b] of [...el("riderOptions").children].entries())
+    b.setAttribute("aria-pressed", String(i === n));
+}
+crew.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.dataset.do = "pick" + i;
+  b.className = "choiceCard";
+  b.innerHTML =
+    '<span class="portrait"></span><b>' +
+    c.name +
+    '</b><i><svg viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></svg></i>';
+  paintPortrait(b, i);
+  el("riderOptions").appendChild(b);
+});
+selectRider(chosenRider);
 function choose(index) {
   let options = menuItems();
   choice = (index + options.length) % options.length;
@@ -35,6 +65,8 @@ function choose(index) {
 }
 function show(mode) {
   state = mode;
+  el("lineup").hidden = mode !== "lineup";
+  el("changeRider").hidden = mode !== "home" && mode !== "events";
   document.querySelector("header").hidden = mode === "help" || mode === "results";
   el("home").classList.toggle("events", mode === "events");
   el("title").hidden = mode === "events";
@@ -45,15 +77,16 @@ function show(mode) {
   el("hud").hidden = mode !== "play";
   el("cameraButton").hidden = mode !== "play";
   el("pauseButton").hidden = mode !== "play";
-  el("shade").hidden = mode === "home" || mode === "play" || mode === "events";
+  el("shade").hidden = mode === "lineup" || mode === "home" || mode === "play" || mode === "events";
   el("pauseMenu").hidden = mode !== "pause";
   el("help").hidden = mode !== "help";
   keys = {};
   jumpBuffer = 0;
   document.querySelectorAll(".down").forEach((x) => x.classList.remove("down"));
+  if (mode === "lineup") choose(chosenRider);
   if (mode === "home" || mode === "pause" || mode === "results" || mode === "events") choose(0);
   if (mode === "home" || mode === "events") {
-    firstPerson = false;
+    frontView = firstPerson = false;
     el("cameraButton").setAttribute("aria-pressed", "false");
     el("cameraButton").ariaLabel = "Rider camera";
   }
@@ -79,7 +112,7 @@ function setRideText() {
   el("hud").classList.toggle("racing", !!P.race);
   el("diveStatus").hidden = !P.ski;
   document.querySelector("[data-do=other]").hidden = !!P.race;
-  el("tags").innerHTML = grid
+  el("tags").innerHTML = P.rivals
     .map(
       (r) =>
         '<span style="--paint:#' + r.paint.toString(16).padStart(6, "0") + '">' + r.name + "</span>",
@@ -191,7 +224,23 @@ function frame(now) {
 function act(action) {
   soundStart();
   feedback(action === "next" || action === "prev" ? "tap" : "select");
+  if (action.startsWith("pick")) {
+    selectRider(Number(action.slice(4)));
+    try {
+      localStorage.setItem("riptide.rider", String(chosenRider));
+    } catch {}
+    action = "cancelPick";
+  }
   switch (action) {
+    case "lineup":
+      fromLineup = state;
+      fromChoice = choice;
+      show("lineup");
+      break;
+    case "cancelPick":
+      show(fromLineup);
+      choose(fromChoice);
+      break;
     case "events":
       show("events");
       break;
@@ -213,10 +262,14 @@ function act(action) {
       soundUpdate();
       break;
     case "camera":
-      firstPerson = !firstPerson;
-      el("cameraButton").setAttribute("aria-pressed", String(firstPerson));
-      el("cameraButton").ariaLabel = firstPerson ? "Chase camera" : "Rider camera";
-      notifyRide(firstPerson ? "Rider view" : "Chase view");
+      [firstPerson, frontView] = [!firstPerson && !frontView, firstPerson];
+      el("cameraButton").setAttribute("aria-pressed", String(firstPerson || frontView));
+      el("cameraButton").ariaLabel = firstPerson
+        ? "Front camera"
+        : frontView
+          ? "Chase camera"
+          : "Rider camera";
+      notifyRide(firstPerson ? "Rider view" : frontView ? "Front view" : "Chase view");
       break;
     case "full":
       if (document.fullscreenElement) document.exitFullscreen();
@@ -267,7 +320,7 @@ document.querySelectorAll("[data-do]").forEach((b) => {
     b.blur();
     act(b.dataset.do);
   };
-  if (b.classList.contains("choice"))
+  if (b.matches(".choice,.choiceCard"))
     b.onpointerenter = () => {
       const n = menuItems().indexOf(b);
       if (n >= 0) choose(n);
@@ -315,6 +368,27 @@ window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   if (k === "KeyM") return act("mute");
   if (k === "KeyF") return act("full");
+  if (k === "KeyR" && (state === "home" || state === "events")) return act("lineup");
+  if (state === "lineup") {
+    if (k === "Escape" || k === "KeyR") return act("cancelPick");
+    if (k === "Enter" || k === "Space") return act("pick" + choice);
+    const cols = getComputedStyle(el("riderOptions")).gridTemplateColumns.split(" ").length;
+    const delta = {
+      ArrowUp: -cols,
+      KeyW: -cols,
+      ArrowDown: cols,
+      KeyS: cols,
+      ArrowLeft: -1,
+      KeyA: -1,
+      ArrowRight: 1,
+      KeyD: 1,
+    }[k];
+    if (delta) {
+      choose(choice + delta);
+      feedback("tap");
+    }
+    return;
+  }
   if (state === "play") {
     if (k === "Escape" || k === "KeyP") act("pause");
     else if (k === "KeyV") act("camera");

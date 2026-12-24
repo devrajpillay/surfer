@@ -1,19 +1,29 @@
 // All distances are metres. Both events use the same 120 Hz simulation clock.
 const startZ = -27;
 const grid = [
-  { name: "Mika", paint: 0x12e4e2, lane: -5, gap: 4, pace: 30.55 },
-  { name: "Rio", paint: 0xff6243, lane: 5, gap: 5, pace: 31.15 },
-  { name: "Zane", paint: 0x6ba0ff, lane: -10, gap: 10, pace: 29.86 },
-  { name: "Nico", paint: 0xbdff4b, lane: 10, gap: 10, pace: 29.45 },
-  { name: "Kai", paint: 0xff5da1, lane: 0, gap: 15, pace: 30.92 },
+  { lane: -5, gap: 4, pace: 30.55 },
+  { lane: 5, gap: 5, pace: 31.15 },
+  { lane: -10, gap: 10, pace: 29.86 },
+  { lane: 10, gap: 10, pace: 29.45 },
+  { lane: 0, gap: 15, pace: 30.92 },
 ];
 function courseX(d) {
   return (13 * sin(d * 0.016) + 6 * sin(d * 0.032) + 4 * sin(d * 0.0065)) * smooth(25, 120, d);
 }
 function newField(p, seconds) {
   p.race = seconds ? { duration: seconds, ticks: -360, place: 6, done: false, top: 0 } : null;
+  initMotion(p, chosenRider);
+  const pool = crew.map((r, i) => i).filter((i) => i !== chosenRider);
   p.rivals = grid.map((r, i) => ({
     ...r,
+    name: crew[pool[i]].name,
+    paint: crew[pool[i]].color,
+    air: false,
+    impact: 0,
+    vy: 0,
+    rise: 0,
+    launchDelay: 1 + i * 0.33,
+    lastSurface: null,
     id: i,
     x: r.lane,
     z: startZ - r.gap,
@@ -26,6 +36,7 @@ function newField(p, seconds) {
     trail: [],
     side: 0,
   }));
+  p.rivals.forEach((a, i) => initMotion(a, pool[i]));
   p.draft = 0;
   p.offCourse = 0;
   p.diveTime = 0;
@@ -99,7 +110,7 @@ function skiDive(dt, water, bed) {
 }
 function raceStandings(p) {
   const rows = [
-    { name: "You", paint: 0xffcd32, distance: startZ - p.z, player: true },
+    { name: "You", paint: crew[p.person].color, distance: startZ - p.z, player: true },
     ...p.rivals.map((a) => ({
       name: a.name,
       paint: a.paint,
@@ -177,19 +188,20 @@ function updateField(p, dt) {
         p.x -= push * 0.16;
       }
       a.heading = ease(a.heading, atan2(a.side, max(3, a.speed)), 6, dt);
-      a.bank = ease(a.bank, -0.036 * a.side, 8, dt);
     }
     gap = p.z - a.z;
     if (gap > 0) place++;
     if (gap > 3 && gap < 17) draft = max(draft, clamp(1 - abs(a.x - p.x) / 2.6));
     a.ski = p.ski;
-    if (gap < -22 || gap > 125) continue;
-    a.y = wave(a.x, a.z) + 0.058;
-    a.pitch = ease(a.pitch, 0.078 + atan2(wave(a.x, a.z - 0.95) - wave(a.x, a.z + 0.95), 1.9), 15, dt);
-    if (abs(a.speed) > 3 && (!a.trail.length || t - a.trail.at(-1).t > 0.06))
-      a.trail.push({ x: a.x, z: a.z, t, dir: a.heading });
-    while (a.trail.length && t - a.trail[0].t > 0.68) a.trail.shift();
+    if (gap < -75 || gap > 125) {
+      a.lastSurface = a.motion.lastY = null;
+      a.rise = 0;
+      a.air = false;
+      continue;
+    }
+    followWave(a, t, dt);
   }
+  stepMotion(p, dt, true);
   p.draft = ease(p.draft, draft, 4, dt);
   if (race) {
     race.place = place;

@@ -8,6 +8,7 @@
   font-style: italic;
 }
 :root {
+  --coast:url(data:image/webp;base64,@@assets/coast.webp@@);
   --gold: #ffcd32;
   --ink: #0a101d;
   --margin: 4vw;
@@ -50,7 +51,7 @@ body {
   background:
     linear-gradient(0deg, rgba(2, 8, 20, 0.67), transparent 22%),
     linear-gradient(90deg, rgba(4, 8, 20, 0.56), rgba(6, 9, 19, 0.12) 39%, transparent 61%),
-    url(data:image/webp;base64,@@assets/coast.webp@@) center 45% / cover no-repeat;
+    var(--coast) center 45% / cover no-repeat;
 }
 button {
   font: inherit;
@@ -580,7 +581,7 @@ h2 {
     margin-top: 4px;
   }
 }
-.round[aria-pressed="true"] {
+.round[aria-pressed="true"]:not(:hover) {
   color: var(--gold);
   border-color: var(--gold);
 }
@@ -789,7 +790,7 @@ h2 {
 #startLights {
   position: absolute;
   left: 50%;
-  top: 43%;
+  top: 30%;
   font: italic min(16vh, 14vw) / 1 Sport;
   color: var(--gold);
   text-shadow:

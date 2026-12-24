@@ -6,7 +6,8 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081423">
-<style>@@ui.css@@</style>
+<style>@@ui.css@@
+@@lineup.css@@</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -61,7 +62,7 @@
   </nav>
  </section>
  <div id="condition"><svg><use href="#waves"/></svg><div><small>Conditions</small><strong id="tideName" aria-live="polite">High tide</strong></div><button aria-label="Previous tide" class="tiny" data-do="prev"><svg><use href="#prev"/></svg></button><button aria-label="Next tide" class="tiny" data-do="next"><svg><use href="#next"/></svg></button></div>
- <div id="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd><svg><use href="#enter"/></svg></kbd> Select</div>
+ <div id="hints"><kbd>R</kbd> Riders <kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd><svg><use href="#enter"/></svg></kbd> Select</div>
 </main>
 <div id="hud" hidden>
  <div class="metrics"><div><small id="sport"></small><b id="speed">0</b> <em>km/h</em></div><div><small id="metricTitle">Score</small><b id="points">0</b><em id="fieldSize" hidden> / 6</em></div></div>
@@ -107,21 +108,33 @@
  <section id="help" hidden>
   <button data-do="close" aria-label="Close controls" class="round"><svg><use href="#close"/></svg></button>
   <h2>Controls</h2>
-  <p>The run starts automatically. Hold a turn offshore to catch a wave, then release to carve away. Jump near a crest for more air. Hit gold rings for speed. Tap dive on the jet ski for a three-second dive and a burst on exit. In a race, stay between the buoys and draft behind rivals.</p>
+  <p>Choose a rider on the menu. The camera cycles through chase, rider and front views. Hold a turn offshore to catch a wave, then release to carve away. Jump near a crest for more air. Hit gold rings for speed. Tap dive on the jet ski for a three-second dive and a burst on exit. In a race, stay between the buoys and draft behind rivals.</p>
   <div id="bindings"></div>
   <p class="touchHelp">Use the arrows to steer and jump. Hold GO for speed. Tap ↓ on a jet ski or hold ↓ on the board to dive. Switch rides in the free ride pause menu.</p>
   <button class="ok" data-do="close">Back</button>
  </section>
 </div>
-<header><button class="round" data-do="camera" id="cameraButton" aria-label="Rider camera" title="Switch view (V)" hidden><svg><use href="#camera"/></svg></button><button class="round" data-do="mute" aria-label="Mute sound"><svg><use id="audioIcon" href="#speaker"/></svg></button><button class="round" data-do="full" aria-label="Fullscreen"><svg><use id="fsIcon" href="#expand"/></svg></button><button class="round" id="pauseButton" aria-label="Pause game" data-do="pause" hidden><svg><use href="#pause"/></svg></button></header>
+<section id="lineup" hidden aria-labelledby="pickHeading">
+ <button class="round" data-do="cancelPick" title="Back" aria-label="Back"><svg><use href="#back"/></svg></button>
+ <h2 id="pickHeading">Choose your <i>rider</i></h2>
+ <div id="riderOptions"></div>
+</section>
+<header>
+<button id="changeRider" data-do="lineup" title="Choose rider (R)">
+  <span id="riderFace" class="portrait"></span><span><small>Rider</small><b id="riderName">Luca</b></span>
+  <svg><use href="#next"/></svg>
+</button>
+<button class="round" data-do="camera" id="cameraButton" aria-label="Rider camera" title="Switch view (V)" hidden><svg><use href="#camera"/></svg></button><button class="round" data-do="mute" aria-label="Mute sound"><svg><use id="audioIcon" href="#speaker"/></svg></button><button class="round" data-do="full" aria-label="Fullscreen"><svg><use id="fsIcon" href="#expand"/></svg></button><button class="round" id="pauseButton" aria-label="Pause game" data-do="pause" hidden><svg><use href="#pause"/></svg></button></header>
 <div id="error" hidden></div>
 <audio id="diveSound" preload="auto" src="data:audio/mpeg;base64,@@assets/dive.mp3@@"></audio>
 <img id="skyImage" hidden alt="" src="data:image/webp;base64,@@assets/sunset.webp@@">
 <script>
 "use strict";
+const femaleModel="@@assets/sprinter.bin@@";
 const modelData="@@assets/athlete.bin@@";
 @@logo.js@@
 @@math.js@@
+@@motion.js@@
 @@racing.js@@
 @@physics.js@@
 @@gl.js@@

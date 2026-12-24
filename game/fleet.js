@@ -1,7 +1,6 @@
 // Lower-detail competition models keep the field cheap to render on mobile.
-function makeOpponent(r, ski) {
-  const kit = hex(r.paint),
-    skin = hex([0xc98254, 0x985237, 0xe79c6b, 0x9a6244, 0xd58963][r.id]);
+function makeOpponent(color, ski) {
+  const kit = hex(color);
   const g = new Shape();
   const oval = (p, rad, c) => g.ell(p, rad, c, identity, 6, 10);
   const bone = (a, b, w, u, c) => g.tube(a, b, w, u, c, 8);
@@ -22,40 +21,7 @@ function makeOpponent(r, ski) {
     oval([0, 0.065, 0], [0.311, 0.048, 1.13], kit);
     oval([0, 0.092, 0.3], [0.2, 0.03, 0.72], carbon);
   }
-  const craft = g.finish(),
-    body = new Shape();
-  const ell = (p, r, c) => body.ell(p, r, c, identity, 6, 9);
-  const limb = (a, b, r, s, c) => body.tube(a, b, r, s, c, 7);
-  const pelvis = ski ? [0, 1, 0.33] : [0, 0.744, 0.03];
-  const chest = ski ? [0, 1.44, 0.073] : [0.08, 1.18, -0.14];
-  const head = ski ? [0, 1.661, -0.055] : [0.079, 1.416, -0.19];
-  ell(pelvis, [0.192, 0.16, 0.172], carbon);
-  limb(pelvis, chest, 0.136, 0.21, night);
-  limb(blend(pelvis, chest, 0.25), chest, 0.149, 0.221, kit);
-  ell(chest, [0.239, 0.124, 0.148], kit);
-  limb(chest, head, 0.097, 0.081, skin);
-  ell(head, [0.133, 0.155, 0.15], night);
-  ell(add(head, [0, 0.042, 0.014]), [0.141, 0.13, 0.147], kit);
-  ell(add(head, [0, 0.006, -0.086]), [0.14, 0.072, 0.086], carbon);
-  for (const s of [-1, 1]) {
-    const hip = add(pelvis, [s * 0.099, 0, ski ? 0 : s * 0.107]),
-      knee = ski ? [s * 0.37, 0.818, -0.082] : [0.205, 0.418, s * 0.33 - 0.1],
-      foot = ski ? [s * 0.369, 0.47, 0.09] : [0.025, 0.172, s * 0.337];
-    limb(hip, knee, 0.115, 0.08, carbon);
-    ell(knee, [0.081, 0.086, 0.08], night);
-    limb(knee, foot, 0.078, 0.042, skin);
-    ell(foot, [0.06, 0.056, 0.123], carbon);
-    const shoulder = add(chest, [s * 0.198, 0.003, 0]),
-      elbow = ski ? [s * 0.36, 1.179, 0.019] : [s * 0.414, 1.041, s * 0.145],
-      hand = ski ? [s * 0.354, 1.151, -0.37] : [s * 0.59, 1.03, s * 0.283 - 0.126];
-    ell(shoulder, [0.091, 0.095, 0.11], kit);
-    limb(shoulder, elbow, 0.077, 0.053, skin);
-    limb(elbow, hand, 0.059, 0.039, skin);
-    ell(hand, [0.05, 0.06, 0.075], night);
-    const mid = add(chest, [0.13 * s, -0.096, 0.204]);
-    limb(add(mid, [0, 0.144, -0.065]), add(mid, [0, -0.182, 0.038]), 0.026, 0.018, carbon);
-  }
-  return { body: body.finish(), craft };
+  return g.finish();
 }
 function buoyMesh(checker) {
   const g = new Shape();
@@ -100,20 +66,10 @@ function drawFleet() {
   }
   for (let a of p.rivals) {
     const behind = a.z - p.z;
-    if (behind > 12 || behind < -105 || abs(a.x - p.x) > 70) continue;
-    const models = assets.fleet[a.id][a.ski ? 1 : 0];
-    const M = mul(shift(a.x, a.y, a.z), ry(-a.heading), rx(a.pitch), rz(a.bank));
-    solid(models.craft, M, 3);
-    solid(
-      models.body,
-      mul(
-        M,
-        shift(0, 0.91, 0),
-        rz(a.bank * 0.33),
-        rx(0.046 * sin(4 * p.time + a.id)),
-        shift(0, -0.91, 0),
-      ),
-    );
+    if (behind > (frontView ? 74 : 12) || behind < (frontView ? -6 : -105) || abs(a.x - p.x) > 70)
+      continue;
+    if (len(sub(renderEye, [a.x, a.y + 1, a.z])) < 1.65) continue;
+    rider(false, a);
   }
 }
 function wakeStrip(verts, trail, ski, opacity) {
@@ -142,7 +98,7 @@ function drawWakes(points) {
     verts = [];
   wakeStrip(verts, p.trail, p.ski, 1);
   for (let a of p.rivals) {
-    if (a.z > p.z + 7 || a.z < p.z - 57 || abs(a.x - p.x) > 38 || a.speed < 3) continue;
+    if (a.air || a.z > p.z + 7 || a.z < p.z - 57 || abs(a.x - p.x) > 38 || a.speed < 3) continue;
     wakeStrip(verts, a.trail, a.ski, 0.82);
     for (let k = 0; k < 22; k++) {
       const phase = (p.time * 2.73 + k * 0.387) % 1;
@@ -153,9 +109,9 @@ function drawWakes(points) {
       const z = a.z + sin(a.heading) * side + cos(a.heading) * d;
       points.push(
         x,
-        wave(x, z) + 0.087 + sin(PI * phase) * (0.39 + 0.29 * cos(angle)),
+        wave(x, z) + 0.087 + sin(PI * phase) * (0.39 + 0.29 * cos(angle) + 1.25 * a.impact),
         z,
-        0.24 + 0.49 * phase,
+        0.24 + 0.49 * phase + 0.31 * a.impact,
         0.78 * (1 - phase),
         1,
       );

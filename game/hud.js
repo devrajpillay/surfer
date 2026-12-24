@@ -3,6 +3,7 @@ const raceName = (r) => (r.duration === 180 ? "Sprint" : "Endurance");
 function menuItems() {
   const nav = {
     home: "choices",
+    lineup: "riderOptions",
     events: "eventOptions",
     pause: "pauseOptions",
     results: "finishOptions",
@@ -19,7 +20,8 @@ function showNames(p) {
   for (const a of p.rivals) {
     let label = labels[a.id];
     label.hidden = true;
-    if (underwater || !p.race || a.z > p.z + 1 || a.z < p.z - 46 || p.diveTime > 0) continue;
+    if (frontView || underwater || !p.race || a.z > p.z + 1 || a.z < p.z - 46 || p.diveTime > 0)
+      continue;
     const m = cameraMatrix,
       loc = [a.x, a.y + 2.16, a.z];
     const w = m[3] * a.x + m[7] * loc[1] + m[11] * a.z + m[15];
@@ -28,7 +30,12 @@ function showNames(p) {
     let x = (1 + q[0] / w) * innerWidth * 0.5,
       y = (1 - q[1] / w) * innerHeight * 0.5;
     if (x < 32 || x > innerWidth - 32 || y < innerHeight * 0.21 || y > innerHeight * 0.76) continue;
-    if (abs(x - innerWidth * 0.5) < 53 && y > innerHeight * 0.382 && y < innerHeight * 0.64) continue;
+    if (
+      abs(x - innerWidth * 0.5) < 53 &&
+      y > innerHeight * (p.race.ticks < 0 ? 0.18 : 0.382) &&
+      y < innerHeight * 0.64
+    )
+      continue;
     let visible = true;
     for (const f of [0.24, 0.51, 0.73]) {
       const X = mix(renderEye[0], a.x, f),
