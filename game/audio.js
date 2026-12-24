@@ -53,10 +53,27 @@ function soundUpdate() {
     0.1,
   );
   windFilter.frequency.setTargetAtTime(running ? (underwater ? 310 : 860 + P.speed * 92) : 770, t, 0.15);
-  throttle.gain.setTargetAtTime(running && P.ski ? 0.16 : 0, t, 0.065);
+  throttle.gain.setTargetAtTime(running && P.ski ? 0.16 * (1 - 0.84 * P.under) : 0, t, 0.065);
   motor.frequency.setTargetAtTime(running ? 39 + P.speed * 3.85 + Number(P.air) * 31 : 50, t, 0.065);
 }
+function stopDiveSound() {
+  const clip = el("diveSound");
+  clip.pause();
+  clip.currentTime = 0;
+}
 function feedback(type) {
+  if (type === "switch") {
+    stopDiveSound();
+    return;
+  }
+  if (type === "dive") {
+    const clip = el("diveSound");
+    clip.volume = 0.84;
+    clip.muted = muted;
+    clip.currentTime = 0;
+    clip.play().catch(() => {});
+    return;
+  }
   if (!AC || muted) return;
   const t = AC.currentTime;
   if (type === "splash" || type === "jump") {

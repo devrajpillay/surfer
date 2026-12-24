@@ -11,6 +11,8 @@
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
+<symbol id="flag" viewBox="0 0 32 32"><path d="M4 29 9.8 3M9.4 5c8-4.8 11 4.45 20-.2l-3 13.7c-8.4 4-12.5-4.2-20 .3"/><path fill="currentColor" stroke="none" d="m9.6 4.9 5-.9-1.1 4.9 5.2 1-1 4.5-5-1.2-1.1 4.5-5.2 1.2L7.5 14l5.2-.8.8-4.3-5 .8Zm10 .3L25 6l-1 4.8-5.3-.9zm3.4 10 5.1-1.4-1.2 4.7-5 1.2zm.9-4.5 5-1.5.9-4.6-5 1.3ZM17.7 14.3l5.3 1-1.1 4.2-5.2-.8Z"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.6"/><path d="M12 13V8m0 5 3 1m-5-13h4m-2 0v3m6 2 2-2"/></symbol>
 <symbol id="surf" viewBox="0 0 32 32"><path d="M3.2 28.8c.4-6.2 3.5-13.3 8.7-18.5C17.8 4.4 25 2.6 29.5 2.5c-.1 5.1-2.4 12.2-7.7 17.5C16 25.8 9.2 28.4 3.2 28.8Z"/><path d="m4 28 22.6-22.6M6.4 17.5l8 8m-6-11 9 9"/></symbol>
 <symbol id="ski" viewBox="0 0 32 32"><path d="m2 18 3.5 4H22c4-1.6 7-5.7 8-8.5l-16 3-5-2H3l2.5 3.1zm11-1.8 5.5-3.7L17 8h-3m4 1 7.6 5.1M2 26q2.3 1.4 5 0 2.5-1.4 5 0 2.5 1.4 5 0 2.5-1.4 5 0 2.5 1.4 5 0"/></symbol>
 <symbol id="pad" viewBox="0 0 32 32"><path d="M11 8c-5-1-7 2-8 8L2 22c-.5 4.5 3.3 5 5.5 3l4-4h9l4 4c2.3 2 6 1.5 5.5-3l-1-6c-1-6-3-9-8-8q-5 1-10 0Z"/><path d="M7 15h6m-3-3v6m11-2h.2m2.8-3h.2" stroke-width="2.6"/></symbol>
@@ -44,18 +46,40 @@
   <nav id="choices" aria-label="Main menu">
    <button class="choice chosen" data-do="surf"><svg><use href="#surf"/></svg>Surf<span></span><svg><use href="#go"/></svg></button>
    <button class="choice" data-do="ski"><svg><use href="#ski"/></svg>Jet Ski<span></span><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="events"><svg><use href="#flag"/></svg>Race<span></span><i class="minutes">3 / 5 min</i><svg><use href="#go"/></svg></button>
    <button class="choice" data-do="help"><svg><use href="#pad"/></svg>Controls<span></span><svg><use href="#go"/></svg></button>
+  </nav>
+ </section>
+ <section id="events" hidden>
+  <div class="eyebrow"><svg><use href="#flag"/></svg> Palm Bay Series</div>
+  <h2>Jet Ski <i>Racing</i></h2>
+  <p>Outrun five rivals. Cover the most distance before time runs out.</p>
+  <nav id="eventOptions" aria-label="Jet ski races">
+   <button class="choice" data-do="sprint"><svg><use href="#clock"/></svg><span>Sprint</span><strong>03:00</strong><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="endurance"><svg><use href="#clock"/></svg><span>Endurance</span><strong>05:00</strong><svg><use href="#go"/></svg></button>
+   <button class="choice" data-do="home"><svg><use href="#back"/></svg>Back<span></span><svg><use href="#go"/></svg></button>
   </nav>
  </section>
  <div id="condition"><svg><use href="#waves"/></svg><div><small>Conditions</small><strong id="tideName" aria-live="polite">High tide</strong></div><button aria-label="Previous tide" class="tiny" data-do="prev"><svg><use href="#prev"/></svg></button><button aria-label="Next tide" class="tiny" data-do="next"><svg><use href="#next"/></svg></button></div>
  <div id="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd><svg><use href="#enter"/></svg></kbd> Select</div>
 </main>
 <div id="hud" hidden>
- <div class="metrics"><div><small id="sport"></small><b id="speed">0</b> <em>km/h</em></div><div><small>Score</small><b id="points">0</b></div></div>
+ <div class="metrics"><div><small id="sport"></small><b id="speed">0</b> <em>km/h</em></div><div><small id="metricTitle">Score</small><b id="points">0</b><em id="fieldSize" hidden> / 6</em></div></div>
+ <div id="raceTimer" hidden><svg><use href="#flag"/></svg><strong id="timeLeft"></strong><i></i></div>
+ <div id="tags"></div>
+ <div id="startLights" hidden></div>
+ <button id="diveStatus" data-key="KeyC" hidden><span><svg><use href="#waves"/></svg><span id="diveLabel">Dive ready</span></span><i></i></button>
  <div id="banner"></div>
  <div id="callout"></div>
  <div id="dist"></div>
- <div id="rideTips"></div>
+ <div id="rideTips">
+   <button data-key="KeyA" aria-label="Steer left"><kbd>A</kbd></button>
+   <button data-key="KeyD" aria-label="Steer right"><kbd>D</kbd></button> Steer
+   <button data-key="KeyW"><kbd>W</kbd> Speed</button>
+   <button data-key="Space"><kbd>Space</kbd> Jump</button>
+   <button data-key="KeyC" id="diveTip"><kbd>C</kbd> Dive</button>
+   <button data-key="KeyJ" id="switchTip"><kbd>J</kbd> <span id="tipRide"></span></button>
+ </div>
  <div id="mobile"><div><button aria-label="Steer left" data-key="KeyA"><svg><use href="#prev"/></svg></button><button aria-label="Steer right" data-key="KeyD"><svg><use href="#next"/></svg></button></div><div><button data-key="KeyC" id="dive"><svg><use href="#down"/></svg></button><button data-key="KeyW" id="gas">Go</button><button aria-label="Jump" data-key="Space"><svg><use href="#up"/></svg></button></div></div>
 </div>
 <div id="shade" hidden>
@@ -69,28 +93,43 @@
    <button class="choice" data-do="home"><svg><use href="#back"/></svg>Main menu<span></span><svg><use href="#go"/></svg></button>
   </nav>
  </section>
+ <section id="results" hidden>
+    <div class="eyebrow"><svg><use href="#flag"/></svg><span id="eventName"></span></div>
+    <h2 id="finishTitle"></h2>
+    <div id="finishStats"></div>
+    <div id="standings"></div>
+    <nav id="finishOptions">
+     <button class="choice" data-do="restart"><svg><use href="#restart"/></svg>Race again</button>
+     <button class="choice" data-do="events"><svg><use href="#flag"/></svg>Races</button>
+     <button class="choice" data-do="home"><svg><use href="#back"/></svg>Menu</button>
+    </nav>
+ </section>
  <section id="help" hidden>
   <button data-do="close" aria-label="Close controls" class="round"><svg><use href="#close"/></svg></button>
   <h2>Controls</h2>
-  <p>The run starts automatically. Hold a turn offshore to catch a wave, then release to carve away. Jump near a crest for more air. Gold rings give you a speed boost.</p>
+  <p>The run starts automatically. Hold a turn offshore to catch a wave, then release to carve away. Jump near a crest for more air. Hit gold rings for speed. Tap dive on the jet ski for a three-second dive and a burst on exit. In a race, stay between the buoys and draft behind rivals.</p>
   <div id="bindings"></div>
-  <p class="touchHelp">Use the arrows to steer and jump. Hold GO for speed and the down arrow to dive or brake. Switch rides in the pause menu.</p>
+  <p class="touchHelp">Use the arrows to steer and jump. Hold GO for speed. Tap ↓ on a jet ski or hold ↓ on the board to dive. Switch rides in the free ride pause menu.</p>
   <button class="ok" data-do="close">Back</button>
  </section>
 </div>
 <header><button class="round" data-do="camera" id="cameraButton" aria-label="Rider camera" title="Switch view (V)" hidden><svg><use href="#camera"/></svg></button><button class="round" data-do="mute" aria-label="Mute sound"><svg><use id="audioIcon" href="#speaker"/></svg></button><button class="round" data-do="full" aria-label="Fullscreen"><svg><use id="fsIcon" href="#expand"/></svg></button><button class="round" id="pauseButton" aria-label="Pause game" data-do="pause" hidden><svg><use href="#pause"/></svg></button></header>
 <div id="error" hidden></div>
+<audio id="diveSound" preload="auto" src="data:audio/mpeg;base64,@@assets/dive.mp3@@"></audio>
 <img id="skyImage" hidden alt="" src="data:image/webp;base64,@@assets/sunset.webp@@">
 <script>
 "use strict";
 const modelData="@@assets/athlete.bin@@";
 @@logo.js@@
 @@math.js@@
+@@racing.js@@
 @@physics.js@@
 @@gl.js@@
 @@scenery.js@@
+@@fleet.js@@
 @@surfer.js@@
 @@audio.js@@
+@@hud.js@@
 @@main.js@@
 </script>
 <!--

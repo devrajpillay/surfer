@@ -215,6 +215,9 @@ function buildScene() {
   fish.ell([-0.012, 0, 0], [0.042, 0.113, 0.059], carbon, identity, 5, 7);
   return {
     town: beachTown(),
+    fleet: grid.map((r) => [makeOpponent(r, false), makeOpponent(r, true)]),
+    checker: buoyMesh(true),
+    buoy: buoyMesh(false),
     city: metropolis(),
     boat: boatMesh(),
     gate: targetMesh(),
@@ -235,8 +238,8 @@ function environment() {
   if (underwater) {
     for (let j = 0; j < 29; j++) {
       let ang = 1.7 * j + t * 0.48;
-      let x = p.x + 7 * sin(ang * 0.43),
-        z = p.z - 7 + 5 * sin(j * 2.6 + t * 0.15);
+      let x = p.x + (p.ski ? 5 : 7) * sin(ang * 0.43),
+        z = p.z - 16 + ((j * 8.31 - p.z * 0.81) % 21);
       solid(
         assets.fish,
         mul(
@@ -248,6 +251,7 @@ function environment() {
     }
     return;
   }
+  drawFleet();
   if (p.z > -12) solid(assets.town);
   solid(assets.city, shift(p.x * 0.96, 0, p.z * 0.82), 6);
   for (let i = 0; i < 4; i++) {
@@ -271,41 +275,40 @@ function environment() {
   }
   for (let ring of p.rings) {
     if (!ring.got && ring.z < p.z + 4 && ring.z > p.z - 98)
-      solid(assets.gate, shift(ring.x, wave(ring.x, ring.z) + 1.01, ring.z), 4);
+      solid(
+        assets.gate,
+        mul(shift(ring.x, wave(ring.x, ring.z) + 1.01, ring.z), size(p.race ? 1.51 : 1)),
+        4,
+      );
   }
 }
 function effects() {
   const p = P,
     points = [];
-  if (p.trail.length > 2 && !underwater) {
-    let verts = [],
-      prev = null;
-    for (let k = 0; k < p.trail.length; k++) {
-      let { x, z, dir, t } = p.trail[k],
-        age = p.time - t,
-        a = clamp(1 - age * 0.68),
-        w = (p.ski ? 0.47 : 0.24) + (p.ski ? 1.85 : 1.02) * age;
-      let edge = [-1.28, -0.84, -0.56, 0, 0.56, 0.84, 1.28].map((s, j) => {
-        let u = w * s * (1 + 0.11 * sin(43 * t + j)),
-          X = x + cos(dir) * u,
-          Z = z + sin(dir) * u;
-        const fade = smooth(0, 0.125, age) * a;
-        return [X, wave(X, Z) + 0.036, Z, 0, 1, 0, fade, [0, 0.97, 0.75, 0.37, 0.75, 0.97, 0][j], 0];
-      });
-      if (prev && len(sub(prev[3], edge[3])) < 1.41)
-        for (let j = 0; j < 6; j++)
-          verts.push(...prev[j], ...prev[j + 1], ...edge[j], ...edge[j], ...prev[j + 1], ...edge[j + 1]);
-      prev = edge;
+  if (!underwater) drawWakes(points);
+  if (p.diveTime > 0) {
+    for (let k = 0; k < 114; k++) {
+      let age = (p.time * 2.7 + 0.039 * k) % 1,
+        sign = k % 2 ? 1 : -1;
+      let dx = sign * (0.46 + age * (0.82 + 0.44 * sin(k * 1.57))),
+        back = 1.3 + age * 4.6;
+      points.push(
+        p.x + dx * cos(p.heading) - back * sin(p.heading),
+        p.y + 0.12 + age * 0.83 * sin(k * 0.78) + age * age * 0.78,
+        p.z + dx * sin(p.heading) + back * cos(p.heading),
+        0.041 + 0.17 * age,
+        0.78 * (1 - age),
+        0,
+      );
     }
-    solid(assets.foam, identity, 5, verts);
   }
   for (let i of p.particles) points.push(i.x, i.y, i.z, i.r * (1.42 - i.l * 0.5), i.l * 1.25, 0);
   if (underwater) {
     for (let i = 0; i < 138; i++)
       points.push(
-        p.x + sin(i * 5.37 + p.time) * 4,
+        p.x + sin(i * 5.37 + p.time) * 4.8,
         -6 + ((p.time * 1.4 + i * 0.33) % 6),
-        p.z + cos(i * 4.9) * 6,
+        p.z + ((i * 4.9 - p.z * 0.83) % 16) - 10,
         0.023 + (0.046 * (i % 4)) / 3,
         0.83,
         0,

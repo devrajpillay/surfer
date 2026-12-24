@@ -617,3 +617,415 @@ h2 {
     min-width: 4em;
   }
 }
+/* Jet Ski Racing */
+#choices .minutes {
+  font: 0.41em Barlow;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  white-space: nowrap;
+  position: absolute;
+  right: 10%;
+}
+#choices .chosen .minutes {
+  display: none;
+}
+#home.events {
+  background:
+    linear-gradient(90deg, rgba(4, 9, 18, 0.71), rgba(5, 11, 20, 0.19) 47%, transparent 62%),
+    linear-gradient(0deg, #061526bc, transparent 24%),
+    url(data:image/webp;base64,@@assets/race.webp@@) center / cover no-repeat;
+}
+#events {
+  position: absolute;
+  left: var(--left);
+  top: 49%;
+  transform: translateY(-50%);
+  width: min(40vw, 80vh);
+  --w: min(31vw, 52vh, 490px);
+}
+.eyebrow {
+  font-size: clamp(12px, 1.1vw, 19px);
+  display: flex;
+  align-items: center;
+  color: var(--gold);
+  gap: 0.74em;
+  letter-spacing: 0.19em;
+}
+.eyebrow svg {
+  height: 1.8em;
+  width: 1.8em;
+}
+#events h2 {
+  font-size: min(7.38vw, 12vh);
+  margin: 0.12em 0 0 -0.025em;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  text-shadow: 0 0.05em 0.18em #080b1680;
+}
+#events h2 i {
+  color: var(--gold);
+}
+#events p {
+  font-size: clamp(14px, 1.35vw, 22px);
+  line-height: 1.4;
+  text-transform: none;
+  max-width: 23em;
+  text-shadow: 0 2px 5px #021022;
+  margin: 0.87em 0 min(4vh, 40px);
+}
+#eventOptions .choice {
+  font-size: calc(var(--row) * 0.447);
+  padding: 0 6.4%;
+  gap: 5%;
+}
+#eventOptions .choice span {
+  text-align: left;
+}
+#eventOptions .choice strong {
+  font-weight: normal;
+  letter-spacing: 0.035em;
+}
+#eventOptions .choice:last-child {
+  margin-top: 0.19em;
+  width: max-content;
+  font-size: calc(var(--row) * 0.35);
+  height: calc(var(--row) * 0.72);
+  padding: 0 5%;
+  gap: 0.53em;
+}
+#eventOptions .choice:last-child svg:last-child {
+  display: none;
+}
+#eventOptions .choice:last-child:not(.chosen):before {
+  background: transparent;
+  border: none;
+}
+#diveStatus,
+#raceTimer {
+  --charge: 1;
+  --accent: var(--gold);
+  position: absolute;
+  font-size: clamp(12px, 1vw, 18px);
+  background: linear-gradient(110deg, #091326d9, #0a142499);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 3px 20px #04112a20;
+  transform: skew(-8deg);
+}
+#diveStatus {
+  bottom: calc(var(--top) + 2.7em);
+  left: var(--margin);
+  min-width: 13em;
+  padding: 0.7em 1em;
+  letter-spacing: 0.095em;
+}
+#diveStatus > span {
+  display: flex;
+  align-items: center;
+  gap: 0.68em;
+  transform: skew(8deg);
+}
+#diveStatus svg {
+  color: var(--accent);
+}
+#diveStatus i,
+#raceTimer i {
+  display: block;
+  width: 100%;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(var(--charge));
+}
+#raceTimer {
+  top: var(--top);
+  left: 50%;
+  transform: translateX(-50%) skew(-8deg);
+  display: flex;
+  align-items: center;
+  gap: 0.84em;
+  padding: 0.5em 1.4em 0.7em;
+}
+#raceTimer strong {
+  font: italic 2.55em/1 Sport;
+  letter-spacing: 0.04em;
+}
+#raceTimer svg {
+  color: var(--accent);
+  width: 1.95em;
+  height: 1.95em;
+}
+#raceTimer.last {
+  --accent: #ff6849;
+  color: var(--accent);
+}
+#tags span {
+  background: #061021ac;
+  border-radius: 2px;
+  font-size: clamp(10px, 0.87vw, 15px);
+  letter-spacing: 0.09em;
+  line-height: 1;
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0.39em 0.64em;
+  border-left: 3px solid var(--paint);
+  text-shadow: 0 1px 4px #001;
+}
+#tags span:after {
+  content: "";
+  position: absolute;
+  bottom: -0.63em;
+  left: calc(50% - 0.36em);
+  border: solid transparent;
+  border-width: 0.37em 0.34em 0;
+  border-top-color: var(--paint);
+}
+#hud.racing #banner {
+  top: 16%;
+}
+#startLights {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  font: italic min(16vh, 14vw) / 1 Sport;
+  color: var(--gold);
+  text-shadow:
+    0.044em 0.05em #0b1732,
+    0 0 30px #11182f77;
+  transform: translate(-50%, -50%);
+}
+#dive.cooldown:not(.down) {
+  color: #b2bdcf;
+  border-style: dashed;
+}
+#results {
+  width: min(92vw, 78vh, 660px);
+  text-align: center;
+}
+#results .eyebrow {
+  justify-content: center;
+}
+#results h2 {
+  color: var(--gold);
+  font-size: min(11vh, 17vw);
+  margin: 1vh auto;
+}
+#finishStats {
+  font-size: clamp(11px, 1.06vw, 17px);
+  letter-spacing: 0.075em;
+}
+#standings {
+  margin: 3vh 0;
+}
+#standings > div {
+  display: flex;
+  align-items: center;
+  background: #081224ac;
+  border-radius: 4px;
+  gap: 1em;
+  padding: 0 5%;
+  height: min(6.6vh, 65px);
+  font: italic clamp(17px, 3.3vh, 32px) Sport;
+  margin-bottom: 0.55vh;
+}
+#standings b {
+  font-weight: normal;
+  color: #adbccf;
+  width: 1.9em;
+  text-align: left;
+}
+#standings strong {
+  margin-left: auto;
+  font-weight: normal;
+}
+#standings span {
+  padding-left: 0.6em;
+  border-left: 0.22em solid var(--paint);
+  line-height: 0.91;
+}
+#standings .me {
+  background: var(--gold);
+  color: var(--ink);
+}
+#standings .me b,
+#standings .me small {
+  color: var(--ink);
+}
+#standings .me span {
+  border-color: currentColor;
+}
+#standings small {
+  font: clamp(9px, 0.87vw, 13px) Barlow;
+  letter-spacing: 0.08em;
+}
+#finishOptions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 3%;
+}
+#finishOptions .choice {
+  justify-content: center;
+  white-space: nowrap;
+  font-size: min(3.6vh, 4.6vw, 28px);
+  height: min(7vh, 12vw, 66px);
+}
+@media (max-aspect-ratio: 1/1) {
+  #home.events {
+    background-position: 70% center;
+  }
+  #events {
+    top: auto;
+    bottom: 16%;
+    transform: none;
+    width: 88vw;
+    --w: min(80vw, 390px);
+  }
+  #events h2 {
+    font-size: 15.5vw;
+  }
+  #events p {
+    margin: 0.65em 0 1em;
+    max-width: 75vw;
+  }
+  #events:before {
+    content: "";
+    position: absolute;
+    inset: -10vh -12vw -17vh;
+    background: linear-gradient(transparent, #07102088 24%, #02102ae3);
+    z-index: -1;
+  }
+  #title {
+    bottom: 16%;
+  }
+}
+@media (pointer: coarse), (max-width: 700px) {
+  #diveStatus {
+    font-size: 10px;
+    bottom: calc(5% + clamp(44px, 10vw, 65px) + 14px);
+    left: var(--margin);
+    padding: 0.55em 0.85em;
+  }
+  #callout {
+    bottom: 27%;
+  }
+}
+@media (max-width: 700px) {
+  #raceTimer {
+    font-size: 9px;
+    top: calc(var(--top) + 52px);
+  }
+  #hud.racing #banner {
+    top: calc(var(--top) + 100px);
+  }
+  #startLights {
+    font-size: 24vw;
+  }
+  #standings > div {
+    gap: 0.55em;
+    font-size: 4.85vw;
+  }
+  #standings small {
+    font-size: 2.1vw;
+  }
+  #condition {
+    bottom: 3%;
+  }
+  #events {
+    --row: clamp(42px, 6.8vh, 62px);
+  }
+}
+@media (max-height: 575px) and (orientation: landscape) {
+  #home {
+    --row: 8.55vh;
+  }
+  #title {
+    top: 48%;
+  }
+  h1 {
+    width: 68vh;
+    margin-bottom: 2.1vh;
+  }
+  #events {
+    --row: 10.8vh;
+    --w: 62vh;
+    top: 49%;
+  }
+  #events p {
+    font-size: clamp(11px, 3.3vh, 15px);
+    margin: 0.6em 0 1em;
+  }
+  #events h2 {
+    font-size: min(7vw, 10.2vh);
+  }
+  #raceTimer {
+    font-size: 9px;
+    top: var(--top);
+  }
+  #hud.racing #banner {
+    top: 16.5%;
+  }
+  #diveStatus {
+    bottom: 5%;
+    left: 50%;
+    transform: translate(-50%, -80%) skew(-8deg);
+  }
+  #startLights {
+    font-size: 16vh;
+  }
+  #results {
+    width: 62vw;
+  }
+  #results h2 {
+    font-size: 8vh;
+  }
+  #standings {
+    margin: 2vh 0;
+  }
+  #standings > div {
+    font-size: 4.6vh;
+    height: 7.5vh;
+  }
+  #finishOptions .choice {
+    font-size: 4.2vh;
+    height: 8.5vh;
+  }
+  #standings small,
+  #finishStats {
+    font-size: 2.9vh;
+  }
+}
+
+#rideTips button,
+#diveStatus {
+  pointer-events: auto;
+}
+#rideTips button {
+  letter-spacing: inherit;
+  gap: 0.6em;
+}
+#rideTips button.down,
+#rideTips button:hover,
+#diveStatus:hover {
+  color: var(--gold);
+}
+#rideTips button.down kbd {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+@media (min-width: 701px) and (max-width: 960px) {
+  #rideTips {
+    gap: 0.38em;
+    font-size: 10px;
+  }
+  #rideTips kbd {
+    margin-left: 0.35em;
+  }
+  #dist {
+    font-size: 15px;
+  }
+}

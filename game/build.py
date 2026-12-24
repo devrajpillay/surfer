@@ -10,7 +10,7 @@ TAG = re.compile(r"@@([\w./-]+)@@")
 
 def embed(match):
     path = SOURCE / match[1]
-    if path.suffix in {".woff2", ".webp", ".bin"}:
+    if path.suffix in {".woff2", ".webp", ".bin", ".mp3"}:
         return base64.b64encode(path.read_bytes()).decode("ascii")
     return TAG.sub(embed, path.read_text(encoding="utf-8"))
 

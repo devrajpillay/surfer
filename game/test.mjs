@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-const code = ["math.js", "physics.js"]
+const code = ["math.js", "racing.js", "physics.js"]
   .map((name) => readFileSync(new URL(name, import.meta.url), "utf8"))
   .join("\n");
 runInNewContext(
@@ -56,6 +56,63 @@ for(tide=0;tide<3;tide++){
  tick(3);assert.ok(P.speed<9);
 }
 assert.ok(amplitudes[0]<amplitudes[1] && amplitudes[1]<amplitudes[2]);
+for(tide=0;tide<3;tide++){
+ createState(true);
+ keys.KeyW=true;
+ tick(5);
+ assert.ok(P.speed>28);
+ assert.equal(P.rivals.length,5);
+ startDive();tick(1.45);
+ assert.ok(P.under>.99 && P.depth>1 && P.y>sand(P.x,P.z));
+ const remaining=P.diveTime;
+ startDive();assert.equal(P.diveTime,remaining);
+ keys.KeyD=true;
+ tick(.18);keys.KeyD=false;
+ assert.ok(P.heading>.1 && P.x>0);
+ tick(3-1.63-1/120);
+ assert.ok(P.diveTime>0 && !P.air);
+ const submergedSpeed=P.speed;
+ tick(1/120);
+ assert.equal(P.diveTime,0);
+ assert.ok(P.air && P.launch && P.vy>7 && P.burst>0);
+ assert.ok(P.speed>submergedSpeed+8 && P.speed<=43);
+ tick(.45);
+ assert.ok(P.air);
+ tick(2.9);
+ assert.ok(!P.air && !P.burst && !P.launch && P.diveCooldown>0);
+ startDive();assert.equal(P.dives,1);
+ tick(1.65);startDive();assert.equal(P.dives,2);
+ switchRide();
+ assert.ok(!P.ski && !P.diveTime && !P.burst);
+ console.log(conditions[tide].name+' jet dive and launch passed');
+}
+tide=1;
+for(const duration of [180,300]){
+ createState(true,duration);
+ keys.KeyW=true;
+ tick(3-1/120);startDive();
+ assert.equal(P.diveTime,0);
+ assert.equal(P.z,startZ);
+ assert.equal(P.race.ticks,-1);
+ tick(1/120);
+ assert.equal(P.race.ticks,0);
+ switchRide();assert.ok(P.ski);
+ tick(5);startDive();tick(3.6);
+ assert.ok(P.air && P.race.top>37);
+ tick(duration-8.6-1/120);
+ assert.equal(P.race.done,false);
+ tick(1/120);
+ assert.ok(P.race.done);
+ assert.equal(P.race.ticks,duration*120);
+ assert.ok(P.ringCount>1);
+ const order=raceStandings(P);
+ assert.equal(order.length,6);
+ assert.equal(order[P.race.place-1].player,true);
+ assert.ok(order.every((a,i)=>a.distance>duration*25&&(!i||a.distance<=order[i-1].distance)));
+ const end=P.z;
+ tick(.5);assert.equal(P.z,end);
+ console.log(duration/60+' minute race passed, placed '+P.race.place+' of 6');
+}
 `,
   { assert, console },
 );

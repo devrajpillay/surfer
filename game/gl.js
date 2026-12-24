@@ -204,6 +204,7 @@ const solidFS = `
 in vec3 world,N,rgb,local;
 in float cloth;
 uniform int kind;
+uniform bool lifeVest;
 out vec4 outColor;
 void main(){
  if(shadowPass>.5){
@@ -225,6 +226,17 @@ void main(){
    if((hem>.594&&hem<.629)||(hem>.647&&hem<.666))base=vec3(1.,.59,.042);
    if(h>1.002)base*=.55;
    shine=.09;
+  }
+  // Close-fitting life vest with side panels, straps and twin chevrons.
+  float edge=abs(local.x);
+  if(lifeVest&&cloth>.4&&h>1.015&&h<1.49&&edge<.185&&
+     h<1.43+min(.06,edge*.85)){
+    float band=h-.52*edge;
+    base=mix(vec3(.042,.057,.088),vec3(.125,.139,.167),smoothstep(.1,.155,edge));
+    base*=.88+.2*n(uv*9.);
+    if((band>1.21&&band<1.27)||(band>1.159&&band<1.184))base=vec3(1.,.637,.014);
+    if(h<1.06||abs(h-1.118)<.015||edge<.009)base*=.43;
+    shine=.26;
   }
   if(cloth<.4&&local.x<-.478&&local.y>1.084&&local.y<1.115)base=vec3(.045,.061,.073);
   if(h>1.51&&h<1.54&&abs(local.x)<.09)base*=.38;
@@ -469,7 +481,9 @@ function render() {
     (firstPerson ? 1.29 : 1.027) +
     min(0.34, max(0, 1.32 - aspect) * 0.32) +
     p.speed * 0.0044 +
-    0.025 * p.boost;
+    0.021 * p.boost +
+    0.13 * smooth(0, 2.6, p.burst) -
+    0.106 * p.under;
   let camera;
   if (firstPerson) {
     const h = p.run
@@ -483,8 +497,9 @@ function render() {
     renderEye = [p.x - sin(theta) * back, p.y + h, p.z + cos(theta) * back];
     camera = view(renderEye, add(renderEye, [sin(theta), -g, -cos(theta)]), -0.46 * p.bank);
   } else {
-    renderEye = p.cam;
-    camera = view(p.cam, p.aim, p.roll);
+    const shock = exp(-max(0, 2.7 - p.burst) * 7) * Number(p.burst > 0);
+    renderEye = add(p.cam, [shock * 0.046 * sin(p.time * 74), 0.093 * shock * cos(p.time * 55), 0]);
+    camera = view(renderEye, p.aim, p.roll);
   }
   cameraMatrix = mul(proj(fov, aspect), camera);
   underwater = renderEye[1] < wave(renderEye[0], renderEye[2]);
@@ -504,6 +519,7 @@ function render() {
   draw(quad);
   gl.depthMask(true);
   use(programs.solid);
+  gl.uniform1i(active.lifeVest, p.ski ? 1 : 0);
   environment();
   rider();
   if (p.run) {

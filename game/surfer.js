@@ -199,7 +199,13 @@ function rider(shadow = false) {
   ];
   let waist = mix(0.087 * step, ski ? 0 : -1.355, pop),
     twist = mix(-0.117 * step, ski ? 0 : -0.83 + p.steer * 0.27, pop);
-  let tilt = mix(-0.17, ski ? -0.37 : -0.2 - crouch - 0.41 * p.under, pop);
+  let tilt = mix(
+    -0.17,
+    ski
+      ? -0.37 - 0.16 * p.under - 0.07 * p.impact - (0.09 * p.burst) / 2.7
+      : -0.2 - crouch - 0.41 * p.under,
+    pop,
+  );
   let R0 = ry(waist),
     R1 = mul(ry(mix(waist, twist, 0.5)), rx(tilt * 0.55)),
     R2 = mul(rz(-0.115 * p.steer), ry(twist), rx(tilt));
@@ -246,7 +252,7 @@ function rider(shadow = false) {
           -0.14 + 0.115 * sin(t * 2.7 + s) - p.steer * s * 0.19 + air * 0.19,
           s * 0.278 - 0.046,
         ]);
-    reach = blend(reach, [s * 0.201, 0.24, -0.443], p.under);
+    if (!ski) reach = blend(reach, [s * 0.201, 0.24, -0.443], p.under);
     let goal = blend(s > 0 ? grab : swing, reach, pop);
     let pole = blend(
       [s * 0.25, -0.64, 0.89],
