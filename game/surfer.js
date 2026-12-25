@@ -305,7 +305,7 @@ function poseBones(p) {
   const carry = 1 - pop,
     step = sin(run),
     bounce = sin(run * 2 + 0.5);
-  const crouch = 0.061 * abs(lean) + 0.118 * pressure + 0.105 * air + 0.16 * p.under;
+  const crouch = 0.061 * abs(lean) + 0.118 * pressure + 0.105 * air + 0.16 * p.under + 0.18 * (p.barrel || 0);
   let hips = [
     -0.038 * carry * step + pop * (ski ? 0.075 : 0.105) * lean,
     mix(

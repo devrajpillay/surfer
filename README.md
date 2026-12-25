@@ -9,7 +9,7 @@ Open `index.html` in a current browser with hardware acceleration enabled. Pick 
 Click the **Rider** portrait at the top right of either menu or press **R**. Choose Luca, Mika, Rio, Zane, Nia or Kaia. You can use arrow keys and Enter or tap a portrait. Your choice sets your appearance and vehicle color. The other five athletes ride alongside you. Every rider has the same speed and handling.
 
 - Collect gold rings for 250 points and a short boost.
-- Once offshore, hold a turn as a crest approaches. When the wave catches you, ride along its face. Release to head out again.
+- Once offshore, hold a turn as a crest approaches. When the wave catches you, ride along its face. At High or King tide the incoming crests pitch into overhead barrels. Hold a turn on the moving face to tuck under the curl, then release to exit and bank a barrel bonus.
 - Jump near the top for more air. Hold left or right at takeoff on the surfboard for a spin. The score is awarded on landing.
 - Dive in deeper water on the board. Release the dive control to resurface.
 - On the jet ski, hold the accelerator to cruise at about 113 km/h. Tap Dive once on the surface to submerge for three seconds. You can steer underwater. The ski launches automatically with a short boost when it resurfaces. A gauge shows when the dive is available again.
@@ -55,7 +55,7 @@ Run `node game/test.mjs` with a current Node.js installation to test movement, s
 - `surfer.js` poses both weighted meshes with 16 bone transforms including wrist pivots, inverse kinematics, and separate hair motion. The shader applies individual builds, face details, clothing and team colors. `scenery.js` builds the beach, skyline, birds, fish and effects. `fleet.js` supplies the rivals, buoys and wakes.
 - `math.js` supplies vector and matrix operations. `audio.js` manages sound. `main.js` and `hud.js` handle input, menus, results and the animation loop. `logo.js` draws the title. The template and CSS define the interface; `mobile.css` contains the touch layout, safe-area spacing and compact menu/HUD rules.
 
-The game uses assisted forward motion and an endless course. Low, high and king tide are stylized combinations of sea level, swell size and speed. It models wave height and slope, with spray and foam representing breaking water. It does not simulate overturning fluid volumes or real-world tidal predictions.
+The game uses assisted forward motion and an endless course. Low, high and king tide are stylized combinations of sea level, swell size and speed. It models wave height and slope, with spray and foam representing breaking water. High and King tide add a procedural pitching lip above the rideable water surface, including a crouched barrel ride and lower tracking camera. It is a real-time geometric approximation, not a fluid-volume simulation or real-world tidal prediction.
 
 ## Credits
 

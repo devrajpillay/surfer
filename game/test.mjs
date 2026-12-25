@@ -56,6 +56,27 @@ for(tide=0;tide<3;tide++){
  tick(3);assert.ok(P.speed<9);
 }
 assert.ok(amplitudes[0]<amplitudes[1] && amplitudes[1]<amplitudes[2]);
+// High / King tide must generate real overhead clearance and award the
+// barrel bonus only to a surfer riding the moving face, never a low-tide ride.
+for(tide=0;tide<3;tide++){
+ createState(false); tick(12);
+ keys.KeyA=true;
+ let ridden=false;
+ for(let i=0;i<40*120;i++){
+   tick(1/120);
+   if(P.barrelTime>1 && P.barrel>.9){
+     assert.ok(barrelRoof(P.x,P.z,P.time)>P.y+1.65);
+     ridden=true; break;
+   }
+ }
+ assert.equal(ridden,tide>0);
+ if(ridden){
+   const score=P.score;
+   keys={};tick(.5);
+   assert.ok(P.barrelTime===0 && P.score>score && P.barrel<.15);
+ }
+ console.log(conditions[tide].name+' barrel test passed');
+}
 for(tide=0;tide<3;tide++){
  createState(true);
  keys.KeyW=true;

@@ -4,6 +4,7 @@ let renderEye,
   gl,
   programs,
   ocean,
+  lipMesh,
   quad,
   skyTex,
   noiseTex,
@@ -89,6 +90,17 @@ void main(){
  gl_Position=vp*vec4(world,1.);
 }
 `;
+const barrelVertex = `
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in float foam;
+out vec3 world,normals;
+out float breaker;
+void main(){
+ world=position; normals=normal; breaker=foam;
+ gl_Position=vp*vec4(world,1.);
+}
+`;
 const surfFragment = `
 in vec3 world,normals;
 in float breaker;
@@ -126,6 +138,7 @@ void main(){
   vec2 ripple=rip*.16+(texture(noiseMap,(p+wind)*vec2(.38,.53)).gb-.5)*.084+
      (texture(noiseMap,(p-wind*1.38)*vec2(1.1,1.88)).gb-.5)*.071;
   vec3 N=normalize(normals+vec3(ripple.x,0.,ripple.y));
+
   vec3 R=reflect(ray,N);
   float incidence=clamp(dot(-ray,N),0.,1.);
   float fresnel=.035+.82*pow(1.-incidence,3.75);
@@ -402,7 +415,7 @@ function draw(m, mode = gl.TRIANGLES, update) {
   if (update) {
     gl.bindBuffer(gl.ARRAY_BUFFER, m.vbo);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(update), gl.DYNAMIC_DRAW);
-    m.count = update.length / m.stride;
+    if (!m.indexed) m.count = update.length / m.stride;
   }
   if (m.indexed) gl.drawElements(mode, m.count, gl.UNSIGNED_INT, 0);
   else gl.drawArrays(mode, 0, m.count);
@@ -498,6 +511,7 @@ function initialize() {
     );
   programs = {
     water: program(surfVertex, surfFragment, true),
+    barrel: program(barrelVertex, surfFragment.replace("vec3 R=reflect(ray,N);", "if(dot(N,-ray)<0.) N=-N; vec3 R=reflect(ray,N);"), true),
     sky: program(skyVS, skyFS, true),
     solid: program(solidVS, solidFS, true),
     spray: program(sprayVS, sprayFS),
@@ -506,6 +520,15 @@ function initialize() {
   noiseTex = texture(0);
   quad = mesh([-1, -1, 0, 3, -1, 0, -1, 3, 0], null, [3]);
   ocean = seaGrid(software ? 48 : 112);
+  const columns = 32, rows = 15, indices = [];
+  for (let strip = 0; strip < 5; strip++) {
+    const base = strip * (columns+1) * (rows+1);
+    for (let i=0; i<columns; i++) for(let j=0; j<rows; j++) {
+      const a=base+i*(rows+1)+j, b=a+rows+1;
+      indices.push(a,b,a+1,a+1,b,b+1);
+    }
+  }
+  lipMesh = mesh(new Float32Array(5*(columns+1)*(rows+1)*7), indices, [3,3,1], true);
   if (software) resolution = min(1, 635 / innerWidth);
   assets = buildScene();
   gl.enable(gl.DEPTH_TEST);
@@ -520,6 +543,40 @@ function resize() {
   canvas.height = max(1, round(height * r));
   gl.viewport(0, 0, canvas.width, canvas.height);
   renderWidth = width;
+}
+// Render several shoreward-travelling curling lips. The curve is evaluated from
+// the same crest/profile used for barrel detection, not a screen-space effect.
+function curlingWaves(p) {
+  if (!tide || p.run || p.z > -19) return;
+  const columns = 32, rows = 15, reach = 42;
+  const base = round(waveFace(p.x, p.z, p.time).value / TAU) * TAU;
+  const vertices = [];
+  for (let offset = -2; offset <= 2; offset++) {
+    const phase = base + offset * TAU;
+    const grid = [];
+    for (let i = 0; i <= columns; i++) {
+      const x = p.x - reach + 2 * reach * i / columns;
+      const z = crestAt(x, p.z + offset * TAU / 0.158, p.time, phase);
+      const profile = barrelProfile(x, z, p.time);
+      const stripe = [], swell = smooth(-15, -25, z) *
+        // Blend both strip ends into the original sea.
+        smooth(0, 3, i) * smooth(columns, columns-3, i);
+      for (let j = 0; j <= rows; j++) {
+        const u = j / rows, [wz, y] = barrelPoint(profile, u);
+        stripe.push({pos: [x, mix(wave(x,wz,p.time)-0.06,y,swell), wz],
+          foam: (-0.12 + 1.52 * smooth(0.68,1,u))*swell});
+      }
+      grid.push(stripe);
+    }
+    for (let i=0; i<=columns; i++) for (let j=0; j<=rows; j++) {
+      const point=grid[i][j], a=grid[max(0,i-1)][j], b=grid[min(columns,i+1)][j],
+        c=grid[i][max(0,j-1)], d=grid[i][min(rows,j+1)];
+      vertices.push(...point.pos, ...norm(cross(sub(d.pos,c.pos),sub(b.pos,a.pos))), point.foam);
+    }
+  }
+  use(programs.barrel);
+  gl.uniform1f(active.seabed, 0);
+  draw(lipMesh, gl.TRIANGLES, vertices);
 }
 function render() {
   if (!renderWidth) resize();
@@ -575,6 +632,7 @@ function render() {
     gl.uniform1f(active.seabed, 1);
     draw(ocean);
   }
+  curlingWaves(p);
   use(programs.sky);
   gl.uniformMatrix4fv(active.model, false, transpose(camera));
   gl.uniform1f(active.lens, Math.tan(fov / 2));

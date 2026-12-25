@@ -40,10 +40,49 @@ function waveFace(x, z, time) {
   const a = 0.158 * z - 0.92 * t + 0.029 * x + 0.47 * sin(k) + 2.2;
   return {
     phase: a - round(a / TAU) * TAU,
+    value: a,
     x: 0.029 + 0.03478 * cos(k),
     z: 0.158 + 0.01175 * cos(k),
     t: rate * (-0.92 + 0.1269 * cos(k)),
   };
+}
+// A pitching lip is a real 3D surface above the rideable wave face.
+// Solve for the same moving primary crest used by the board and the sea shader.
+function crestAt(x, seedZ, time, phase = round(waveFace(x, seedZ, time).value / TAU) * TAU) {
+  let z = seedZ;
+  for (let k = 0; k < 4; k++) {
+    const f = waveFace(x, z, time);
+    z -= (f.value - phase) / f.z;
+  }
+  return z;
+}
+function barrelProfile(x, z, time) {
+  const peak = wave(x, z, time),
+    // Continuous but uneven peeling sections rather than identical rigid tubes.
+    peel = 0.84 + 0.16 * sin(x * 0.105 + time * 0.65 + z * 0.09),
+    strength = (tide === 2 ? 4.8 : 3.7) * peel;
+  return [
+    [z - 2.2, wave(x, z - 2.2, time) - 0.02],
+    [z + 0.6, peak + strength * 1.15],
+    [z + 8.2, peak + strength * 0.83],
+    [z + 6.35, wave(x, z + 6.35, time) + 0.82 + 0.25 * peel],
+  ];
+}
+function barrelPoint(profile, u) {
+  const a = 1 - u, weights = [a*a*a, 3*a*a*u, 3*a*u*u, u*u*u];
+  return [0, 1].map(axis => weights.reduce((sum, w, i) => sum + w * profile[i][axis], 0));
+}
+function barrelRoof(x, z, time) {
+  if (!tide || z > -22) return -Infinity;
+  const profile = barrelProfile(x, crestAt(x, z, time), time);
+  let last = barrelPoint(profile, 0), roof = -Infinity;
+  for (let i = 1; i <= 20; i++) {
+    const next = barrelPoint(profile, i / 20);
+    if ((z - last[0]) * (z - next[0]) <= 0 && abs(next[0] - last[0]) > 0.0001)
+      roof = max(roof, mix(last[1], next[1], (z - last[0]) / (next[0] - last[0])));
+    last = next;
+  }
+  return roof;
 }
 const sand = (x, z) =>
   max(-9, z * 0.087 + min(z + 2, 0) * 0.36) +
@@ -90,6 +129,8 @@ function createState(ski, seconds = 0) {
     carve: 0,
     lock: 0,
     faceTime: 0,
+    barrel: 0,
+    barrelTime: 0,
     release: 0,
     boost: 0,
   };
@@ -128,6 +169,7 @@ function switchRide() {
   feedback("switch");
   P.lock = 0;
   P.faceTime = 0;
+  P.barrel = P.barrelTime = 0;
   P.under = P.depth = P.vy = P.spin = P.spinDir = P.airTime = 0;
   P.air = false;
   P.y = wave(P.x, P.z);
@@ -190,11 +232,12 @@ function simulate(dt) {
   if (!engaged || p.faceTime > 5.25) {
     if (p.faceTime > 0) p.release = 1.42;
     if (p.faceTime > 0.55) {
-      const bonus = round(p.faceTime * 95);
+      const bonus = round(p.faceTime * 95 + p.barrelTime * 165);
       p.score += bonus;
-      notifyRide("Wave ride  +" + bonus);
+      notifyRide((p.barrelTime > 0.5 ? "Barrel ride  +" : "Wave ride  +") + bonus);
     }
     p.faceTime = 0;
+    p.barrelTime = 0;
   }
   if (p.faceTime > 0) p.faceTime += dt;
   p.lock = ease(p.lock, p.faceTime > 0 ? 1 : 0, p.faceTime > 0 ? 8 : 5, dt);
@@ -426,16 +469,28 @@ function simulate(dt) {
     if (a.l < 0) p.particles.splice(i, 1);
   }
   updateField(p, dt);
-  const high = p.ski ? 2.57 : 1.84;
+  const phaseNow = waveFace(p.x, p.z, p.time).phase;
+  const inBarrel = !p.ski && !p.air && p.under < 0.08 && p.faceTime > 0 &&
+    phaseNow > 0.22 && phaseNow < 0.96 && barrelRoof(p.x, p.z, p.time) > p.y + 1.65;
+  if (inBarrel) {
+    if (!p.barrelTime) notifyRide("Inside the barrel");
+    p.barrelTime += dt;
+  }
+  p.barrel = ease(p.barrel, inBarrel ? 1 : 0, 7, dt);
+  const high = p.ski ? 2.57 : mix(1.84, 1.34, p.barrel);
   const range =
     (p.run ? 3.3 : p.ski ? 5.65 : 4.02) +
     p.speed * (p.ski ? 0.009 : 0.034) -
     (p.ski ? 0.84 : -0.28) * p.under;
-  const yaw = p.heading * (0.62 - 0.06 * p.lock),
+  const yaw = mix(p.heading * (0.62 - 0.06 * p.lock), Math.sign(p.steer || p.heading) * PI / 2, p.barrel),
     cx = p.x - range * sin(yaw),
     cz = p.z + range * cos(yaw);
   const camBase = max(p.run ? p.y : water, p.y - 0.45);
   let cy = max(camBase + high + abs(p.steer) * 0.32, wave(cx, cz) + 1.05);
+  if (p.barrel > 0.05) {
+    const roof = barrelRoof(cx, cz, p.time);
+    if (roof > wave(cx, cz) + 1.45) cy = mix(cy, min(cy, roof - 0.36), p.barrel);
+  }
   cy = mix(cy, p.y + (p.ski ? 1.28 : 0.95), p.under);
   p.cam[0] = ease(p.cam[0], cx, 9, dt);
   p.cam[2] = ease(p.cam[2], cz, p.ski ? 18 : 9, dt);
@@ -449,7 +504,7 @@ function simulate(dt) {
         wz = mix(p.z, p.cam[2], f);
       clearance = max(clearance, startHeight + (wave(wx, wz) - startHeight - 0.09) / f + 0.74);
     }
-    p.cam[1] = mix(p.cam[1], clearance, smooth(0.18, 0, p.diveTime));
+    p.cam[1] = mix(p.cam[1], clearance, smooth(0.18, 0, p.diveTime) * (1 - 0.82 * p.barrel));
   }
   const aimY = mix(p.y + (p.run ? 1.24 : p.ski ? 0.99 : 0.98), p.y + (p.ski ? 0.97 : 0.73), p.under);
   p.aim[0] = p.x + 0.7 * sin(p.heading);

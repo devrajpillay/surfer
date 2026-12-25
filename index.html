@@ -2289,10 +2289,49 @@ function waveFace(x, z, time) {
   const a = 0.158 * z - 0.92 * t + 0.029 * x + 0.47 * sin(k) + 2.2;
   return {
     phase: a - round(a / TAU) * TAU,
+    value: a,
     x: 0.029 + 0.03478 * cos(k),
     z: 0.158 + 0.01175 * cos(k),
     t: rate * (-0.92 + 0.1269 * cos(k)),
   };
+}
+// A pitching lip is a real 3D surface above the rideable wave face.
+// Solve for the same moving primary crest used by the board and the sea shader.
+function crestAt(x, seedZ, time, phase = round(waveFace(x, seedZ, time).value / TAU) * TAU) {
+  let z = seedZ;
+  for (let k = 0; k < 4; k++) {
+    const f = waveFace(x, z, time);
+    z -= (f.value - phase) / f.z;
+  }
+  return z;
+}
+function barrelProfile(x, z, time) {
+  const peak = wave(x, z, time),
+    // Continuous but uneven peeling sections rather than identical rigid tubes.
+    peel = 0.84 + 0.16 * sin(x * 0.105 + time * 0.65 + z * 0.09),
+    strength = (tide === 2 ? 4.8 : 3.7) * peel;
+  return [
+    [z - 2.2, wave(x, z - 2.2, time) - 0.02],
+    [z + 0.6, peak + strength * 1.15],
+    [z + 8.2, peak + strength * 0.83],
+    [z + 6.35, wave(x, z + 6.35, time) + 0.82 + 0.25 * peel],
+  ];
+}
+function barrelPoint(profile, u) {
+  const a = 1 - u, weights = [a*a*a, 3*a*a*u, 3*a*u*u, u*u*u];
+  return [0, 1].map(axis => weights.reduce((sum, w, i) => sum + w * profile[i][axis], 0));
+}
+function barrelRoof(x, z, time) {
+  if (!tide || z > -22) return -Infinity;
+  const profile = barrelProfile(x, crestAt(x, z, time), time);
+  let last = barrelPoint(profile, 0), roof = -Infinity;
+  for (let i = 1; i <= 20; i++) {
+    const next = barrelPoint(profile, i / 20);
+    if ((z - last[0]) * (z - next[0]) <= 0 && abs(next[0] - last[0]) > 0.0001)
+      roof = max(roof, mix(last[1], next[1], (z - last[0]) / (next[0] - last[0])));
+    last = next;
+  }
+  return roof;
 }
 const sand = (x, z) =>
   max(-9, z * 0.087 + min(z + 2, 0) * 0.36) +
@@ -2339,6 +2378,8 @@ function createState(ski, seconds = 0) {
     carve: 0,
     lock: 0,
     faceTime: 0,
+    barrel: 0,
+    barrelTime: 0,
     release: 0,
     boost: 0,
   };
@@ -2377,6 +2418,7 @@ function switchRide() {
   feedback("switch");
   P.lock = 0;
   P.faceTime = 0;
+  P.barrel = P.barrelTime = 0;
   P.under = P.depth = P.vy = P.spin = P.spinDir = P.airTime = 0;
   P.air = false;
   P.y = wave(P.x, P.z);
@@ -2439,11 +2481,12 @@ function simulate(dt) {
   if (!engaged || p.faceTime > 5.25) {
     if (p.faceTime > 0) p.release = 1.42;
     if (p.faceTime > 0.55) {
-      const bonus = round(p.faceTime * 95);
+      const bonus = round(p.faceTime * 95 + p.barrelTime * 165);
       p.score += bonus;
-      notifyRide("Wave ride  +" + bonus);
+      notifyRide((p.barrelTime > 0.5 ? "Barrel ride  +" : "Wave ride  +") + bonus);
     }
     p.faceTime = 0;
+    p.barrelTime = 0;
   }
   if (p.faceTime > 0) p.faceTime += dt;
   p.lock = ease(p.lock, p.faceTime > 0 ? 1 : 0, p.faceTime > 0 ? 8 : 5, dt);
@@ -2675,16 +2718,28 @@ function simulate(dt) {
     if (a.l < 0) p.particles.splice(i, 1);
   }
   updateField(p, dt);
-  const high = p.ski ? 2.57 : 1.84;
+  const phaseNow = waveFace(p.x, p.z, p.time).phase;
+  const inBarrel = !p.ski && !p.air && p.under < 0.08 && p.faceTime > 0 &&
+    phaseNow > 0.22 && phaseNow < 0.96 && barrelRoof(p.x, p.z, p.time) > p.y + 1.65;
+  if (inBarrel) {
+    if (!p.barrelTime) notifyRide("Inside the barrel");
+    p.barrelTime += dt;
+  }
+  p.barrel = ease(p.barrel, inBarrel ? 1 : 0, 7, dt);
+  const high = p.ski ? 2.57 : mix(1.84, 1.34, p.barrel);
   const range =
     (p.run ? 3.3 : p.ski ? 5.65 : 4.02) +
     p.speed * (p.ski ? 0.009 : 0.034) -
     (p.ski ? 0.84 : -0.28) * p.under;
-  const yaw = p.heading * (0.62 - 0.06 * p.lock),
+  const yaw = mix(p.heading * (0.62 - 0.06 * p.lock), Math.sign(p.steer || p.heading) * PI / 2, p.barrel),
     cx = p.x - range * sin(yaw),
     cz = p.z + range * cos(yaw);
   const camBase = max(p.run ? p.y : water, p.y - 0.45);
   let cy = max(camBase + high + abs(p.steer) * 0.32, wave(cx, cz) + 1.05);
+  if (p.barrel > 0.05) {
+    const roof = barrelRoof(cx, cz, p.time);
+    if (roof > wave(cx, cz) + 1.45) cy = mix(cy, min(cy, roof - 0.36), p.barrel);
+  }
   cy = mix(cy, p.y + (p.ski ? 1.28 : 0.95), p.under);
   p.cam[0] = ease(p.cam[0], cx, 9, dt);
   p.cam[2] = ease(p.cam[2], cz, p.ski ? 18 : 9, dt);
@@ -2698,7 +2753,7 @@ function simulate(dt) {
         wz = mix(p.z, p.cam[2], f);
       clearance = max(clearance, startHeight + (wave(wx, wz) - startHeight - 0.09) / f + 0.74);
     }
-    p.cam[1] = mix(p.cam[1], clearance, smooth(0.18, 0, p.diveTime));
+    p.cam[1] = mix(p.cam[1], clearance, smooth(0.18, 0, p.diveTime) * (1 - 0.82 * p.barrel));
   }
   const aimY = mix(p.y + (p.run ? 1.24 : p.ski ? 0.99 : 0.98), p.y + (p.ski ? 0.97 : 0.73), p.under);
   p.aim[0] = p.x + 0.7 * sin(p.heading);
@@ -2713,6 +2768,7 @@ let renderEye,
   gl,
   programs,
   ocean,
+  lipMesh,
   quad,
   skyTex,
   noiseTex,
@@ -2798,6 +2854,17 @@ void main(){
  gl_Position=vp*vec4(world,1.);
 }
 `;
+const barrelVertex = `
+layout(location=0) in vec3 position;
+layout(location=1) in vec3 normal;
+layout(location=2) in float foam;
+out vec3 world,normals;
+out float breaker;
+void main(){
+ world=position; normals=normal; breaker=foam;
+ gl_Position=vp*vec4(world,1.);
+}
+`;
 const surfFragment = `
 in vec3 world,normals;
 in float breaker;
@@ -2835,6 +2902,7 @@ void main(){
   vec2 ripple=rip*.16+(texture(noiseMap,(p+wind)*vec2(.38,.53)).gb-.5)*.084+
      (texture(noiseMap,(p-wind*1.38)*vec2(1.1,1.88)).gb-.5)*.071;
   vec3 N=normalize(normals+vec3(ripple.x,0.,ripple.y));
+
   vec3 R=reflect(ray,N);
   float incidence=clamp(dot(-ray,N),0.,1.);
   float fresnel=.035+.82*pow(1.-incidence,3.75);
@@ -3111,7 +3179,7 @@ function draw(m, mode = gl.TRIANGLES, update) {
   if (update) {
     gl.bindBuffer(gl.ARRAY_BUFFER, m.vbo);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(update), gl.DYNAMIC_DRAW);
-    m.count = update.length / m.stride;
+    if (!m.indexed) m.count = update.length / m.stride;
   }
   if (m.indexed) gl.drawElements(mode, m.count, gl.UNSIGNED_INT, 0);
   else gl.drawArrays(mode, 0, m.count);
@@ -3207,6 +3275,7 @@ function initialize() {
     );
   programs = {
     water: program(surfVertex, surfFragment, true),
+    barrel: program(barrelVertex, surfFragment.replace("vec3 R=reflect(ray,N);", "if(dot(N,-ray)<0.) N=-N; vec3 R=reflect(ray,N);"), true),
     sky: program(skyVS, skyFS, true),
     solid: program(solidVS, solidFS, true),
     spray: program(sprayVS, sprayFS),
@@ -3215,6 +3284,15 @@ function initialize() {
   noiseTex = texture(0);
   quad = mesh([-1, -1, 0, 3, -1, 0, -1, 3, 0], null, [3]);
   ocean = seaGrid(software ? 48 : 112);
+  const columns = 32, rows = 15, indices = [];
+  for (let strip = 0; strip < 5; strip++) {
+    const base = strip * (columns+1) * (rows+1);
+    for (let i=0; i<columns; i++) for(let j=0; j<rows; j++) {
+      const a=base+i*(rows+1)+j, b=a+rows+1;
+      indices.push(a,b,a+1,a+1,b,b+1);
+    }
+  }
+  lipMesh = mesh(new Float32Array(5*(columns+1)*(rows+1)*7), indices, [3,3,1], true);
   if (software) resolution = min(1, 635 / innerWidth);
   assets = buildScene();
   gl.enable(gl.DEPTH_TEST);
@@ -3229,6 +3307,40 @@ function resize() {
   canvas.height = max(1, round(height * r));
   gl.viewport(0, 0, canvas.width, canvas.height);
   renderWidth = width;
+}
+// Render several shoreward-travelling curling lips. The curve is evaluated from
+// the same crest/profile used for barrel detection, not a screen-space effect.
+function curlingWaves(p) {
+  if (!tide || p.run || p.z > -19) return;
+  const columns = 32, rows = 15, reach = 42;
+  const base = round(waveFace(p.x, p.z, p.time).value / TAU) * TAU;
+  const vertices = [];
+  for (let offset = -2; offset <= 2; offset++) {
+    const phase = base + offset * TAU;
+    const grid = [];
+    for (let i = 0; i <= columns; i++) {
+      const x = p.x - reach + 2 * reach * i / columns;
+      const z = crestAt(x, p.z + offset * TAU / 0.158, p.time, phase);
+      const profile = barrelProfile(x, z, p.time);
+      const stripe = [], swell = smooth(-15, -25, z) *
+        // Blend both strip ends into the original sea.
+        smooth(0, 3, i) * smooth(columns, columns-3, i);
+      for (let j = 0; j <= rows; j++) {
+        const u = j / rows, [wz, y] = barrelPoint(profile, u);
+        stripe.push({pos: [x, mix(wave(x,wz,p.time)-0.06,y,swell), wz],
+          foam: (-0.12 + 1.52 * smooth(0.68,1,u))*swell});
+      }
+      grid.push(stripe);
+    }
+    for (let i=0; i<=columns; i++) for (let j=0; j<=rows; j++) {
+      const point=grid[i][j], a=grid[max(0,i-1)][j], b=grid[min(columns,i+1)][j],
+        c=grid[i][max(0,j-1)], d=grid[i][min(rows,j+1)];
+      vertices.push(...point.pos, ...norm(cross(sub(d.pos,c.pos),sub(b.pos,a.pos))), point.foam);
+    }
+  }
+  use(programs.barrel);
+  gl.uniform1f(active.seabed, 0);
+  draw(lipMesh, gl.TRIANGLES, vertices);
 }
 function render() {
   if (!renderWidth) resize();
@@ -3284,6 +3396,7 @@ function render() {
     gl.uniform1f(active.seabed, 1);
     draw(ocean);
   }
+  curlingWaves(p);
   use(programs.sky);
   gl.uniformMatrix4fv(active.model, false, transpose(camera));
   gl.uniform1f(active.lens, Math.tan(fov / 2));
@@ -4114,7 +4227,7 @@ function poseBones(p) {
   const carry = 1 - pop,
     step = sin(run),
     bounce = sin(run * 2 + 0.5);
-  const crouch = 0.061 * abs(lean) + 0.118 * pressure + 0.105 * air + 0.16 * p.under;
+  const crouch = 0.061 * abs(lean) + 0.118 * pressure + 0.105 * air + 0.16 * p.under + 0.18 * (p.barrel || 0);
   let hips = [
     -0.038 * carry * step + pop * (ski ? 0.075 : 0.105) * lean,
     mix(
@@ -4654,6 +4767,7 @@ function hud() {
   else if (p.run) hint = coarse() ? "Tap the arrows to steer" : "A / D   ·   Steer toward the water";
   else if (p.under > 0.4) hint = "Release " + (coarse() ? "↓" : "C") + " to surface";
   else if (p.time < (p.ski ? 3.1 : 6.2) && p.pop === 1) hint = "Hit the gold rings for a boost";
+  else if (p.barrelTime > 0.1) hint = "Barrel ride  ·  " + p.barrelTime.toFixed(1) + " s";
   else if (p.faceTime > 0.5) hint = "Riding the face  ·  " + p.faceTime.toFixed(1) + " s";
   else if (p.time > 10 && p.time < 14 && !p.ski)
     hint = (coarse() ? "Tap ↑" : "Space") + "   ·   Jump off a crest";

@@ -152,6 +152,7 @@ function hud() {
   else if (p.run) hint = coarse() ? "Tap the arrows to steer" : "A / D   ·   Steer toward the water";
   else if (p.under > 0.4) hint = "Release " + (coarse() ? "↓" : "C") + " to surface";
   else if (p.time < (p.ski ? 3.1 : 6.2) && p.pop === 1) hint = "Hit the gold rings for a boost";
+  else if (p.barrelTime > 0.1) hint = "Barrel ride  ·  " + p.barrelTime.toFixed(1) + " s";
   else if (p.faceTime > 0.5) hint = "Riding the face  ·  " + p.faceTime.toFixed(1) + " s";
   else if (p.time > 10 && p.time < 14 && !p.ski)
     hint = (coarse() ? "Tap ↑" : "Space") + "   ·   Jump off a crest";
