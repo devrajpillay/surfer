@@ -38,7 +38,7 @@ Follow the flags, line up behind a rival to draft and ride through gold rings to
 | Toggle sound | M |
 | Fullscreen where supported | F |
 
-You can also click the on-screen keys. On phones and tablets, steer with the left pair of arrows. Use the up arrow to jump and hold GO to accelerate. Hold the down button to dive on the surfboard or tap it once on the jet ski. The free ride pause menu includes vehicle switching.
+You can also click the on-screen keys. On phones and tablets, play in either portrait or landscape. Steer with the left arrows, hold GO to accelerate, and use JUMP to launch. Hold DIVE on the surfboard or tap it once on the jet ski. You can steer and accelerate at the same time with two thumbs. The pause menu includes free-ride vehicle switching. Phone menus scroll when needed, and the game pauses if it goes into the background. Mobile rendering uses a lower pixel budget, with frame-rate adaptation.
 
 ## Build
 
@@ -53,7 +53,7 @@ Run `node game/test.mjs` with a current Node.js installation to test movement, s
 - `gl.js` renders the sea surface with the corresponding GLSL displacement function, analytic slopes, ripples, reflections, foam and underwater lighting. A nonuniform grid concentrates detail near the player. Resolution adapts to rendering speed.
 - `motion.js` uses damped springs to drive weight transfer and head stabilization from angular velocity, acceleration, heave and impacts. AI riders sample each end of their hull and each rail to calculate bank, pitch and launch velocity. Once airborne they coast under gravity until the hull meets the moving surface.
 - `surfer.js` poses both weighted meshes with 16 bone transforms including wrist pivots, inverse kinematics, and separate hair motion. The shader applies individual builds, face details, clothing and team colors. `scenery.js` builds the beach, skyline, birds, fish and effects. `fleet.js` supplies the rivals, buoys and wakes.
-- `math.js` supplies vector and matrix operations. `audio.js` manages sound. `main.js` and `hud.js` handle input, menus, results and the animation loop. `logo.js` draws the title. The template and CSS define the interface.
+- `math.js` supplies vector and matrix operations. `audio.js` manages sound. `main.js` and `hud.js` handle input, menus, results and the animation loop. `logo.js` draws the title. The template and CSS define the interface; `mobile.css` contains the touch layout, safe-area spacing and compact menu/HUD rules.
 
 The game uses assisted forward motion and an endless course. Low, high and king tide are stylized combinations of sea level, swell size and speed. It models wave height and slope, with spray and foam representing breaking water. It does not simulate overturning fluid volumes or real-world tidal predictions.
 

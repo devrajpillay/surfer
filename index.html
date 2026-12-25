@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Riptide · Palm Bay</title>
 <link rel="icon" href="data:,">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081423">
 <style>@font-face {
   font-family: Barlow;
@@ -1293,6 +1293,245 @@ h2 {
     top: max(29%, 152px);
   }
 }
+
+/* Phone / touch layouts. Keep the full-resolution desktop composition intact. */
+@media (pointer: coarse), (max-width: 700px) {
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --edge: 14px;
+    --touch-size: clamp(48px, 12vw, 64px);
+    --touch-bottom: calc(var(--safe-bottom) + 30px);
+  }
+  /* The game captures swipes, but menus and dialogs must remain scrollable. */
+  * { touch-action: auto; }
+  #world, #hud, #mobile, #mobile *, [data-key] { touch-action: none; }
+  #home, #shade, #lineup { touch-action: pan-y; overscroll-behavior: contain; }
+  #home, #world, #hud, #shade, #lineup { height: 100dvh; }
+  header {
+    z-index: 4;
+    position: fixed;
+    top: calc(var(--safe-top) + 10px);
+    right: calc(var(--safe-right) + var(--edge));
+    gap: 6px;
+  }
+  .round, .tiny { width: 44px; height: 44px; aspect-ratio: 1; flex-shrink: 0; font-size: 16px; }
+  #changeRider { --size: 44px; font-size: 12px; }
+  .location {
+    left: calc(var(--safe-left) + var(--edge));
+    top: calc(var(--safe-top) + 10px);
+    height: 44px;
+  }
+  #mobile {
+    left: calc(var(--safe-left) + var(--edge));
+    right: calc(var(--safe-right) + var(--edge));
+    bottom: var(--touch-bottom);
+    align-items: flex-end;
+    gap: 12px;
+  }
+  #mobile div { gap: clamp(5px, 1.8vw, 12px); }
+  #mobile button {
+    width: var(--touch-size);
+    height: var(--touch-size);
+    flex: 0 0 auto;
+    border: 1px solid #d9faff90;
+    background: #0a2138be;
+    backdrop-filter: none;
+    flex-direction: column;
+    gap: 1px;
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 600;
+  }
+  #mobile button svg { width: 1.12em; height: 1.12em; }
+  #mobile button span { font: 10px Barlow, sans-serif; letter-spacing: .06em; }
+  #mobile #gas { background: var(--gold); border-color: #ffe496; color: var(--ink); }
+  #mobile button.down, #mobile #gas.down { background: #fff1a2; color: var(--ink); box-shadow: 0 0 0 3px #ffcd3266; }
+  #dist {
+    bottom: calc(var(--safe-bottom) + 7px);
+    font-size: 13px;
+    max-width: calc(100% - 2 * var(--edge));
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #callout {
+    bottom: calc(var(--touch-bottom) + var(--touch-size) + 50px);
+    font-size: 12px;
+    padding: 7px 12px;
+    max-width: calc(100% - 2 * var(--edge));
+    white-space: normal;
+    width: max-content;
+    line-height: 1.3;
+  }
+  #diveStatus {
+    bottom: calc(var(--touch-bottom) + var(--touch-size) + 8px);
+    left: calc(var(--safe-left) + var(--edge));
+    min-width: 0;
+    height: 34px;
+    font-size: 11px;
+    transform: skew(-8deg);
+    pointer-events: none; /* actual dive button below is the touch target */
+  }
+  #banner { white-space: normal; max-width: 90%; width: max-content; font-size: clamp(24px, 5vw, 40px); }
+  #shade {
+    overflow-y: auto;
+    place-items: start center;
+    padding: calc(var(--safe-top) + 18px) calc(var(--safe-right) + var(--edge)) calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + var(--edge));
+  }
+  #shade section { margin: auto 0; flex-shrink: 0; max-width: 100%; }
+  #pauseMenu { --w: min(100%, 340px); --row: 48px; width: min(100%, 340px); }
+  #pauseMenu nav { margin-inline: auto; }
+  #pauseMenu h2 { font-size: 42px; }
+  #help {
+    width: min(100%, 530px);
+    max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 36px);
+    padding: 18px;
+  }
+  #help .round { width: 44px; height: 44px; right: 12px; top: 12px; }
+  #help .ok { min-height: 44px; }
+  #help h2 { font-size: 34px; padding-right: 48px; }
+  #results { width: min(100%, 520px); }
+  #results h2 { font-size: clamp(40px, 9vw, 64px); margin: 8px 0; }
+  #standings { margin: 12px 0; }
+  #standings > div { height: 44px; font-size: clamp(18px, 5vw, 27px); padding: 0 10px; }
+  #standings small { font-size: 10px; }
+  #finishOptions .choice { height: 44px; font-size: clamp(14px, 4vw, 24px); padding: 0 4px; gap: 5px; }
+  #lineup {
+    overflow-y: auto;
+    padding: calc(var(--safe-top) + 62px) calc(var(--safe-right) + 20px) calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + 20px);
+    gap: 18px;
+  }
+  #lineup .round { top: calc(var(--safe-top) + 10px); left: calc(var(--safe-left) + var(--edge)); }
+  #pickHeading { flex-shrink: 0; text-align: center; }
+  #riderOptions { flex-shrink: 0; }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 700px),
+       (pointer: coarse) and (max-aspect-ratio: 1/1) {
+  #home {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: calc(var(--safe-top) + 72px) calc(var(--safe-right) + 24px) calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 24px);
+    gap: 20px;
+    background-image: linear-gradient(0deg, #061021e8, #08152555 73%, #0b14232c), var(--coast);
+    background-position: center, 64% center;
+    background-size: cover;
+  }
+  #title, #events {
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    margin-top: auto;
+    flex-shrink: 0;
+    --row: clamp(48px, 7.8dvh, 62px);
+    --w: min(100%, 340px);
+  }
+  #title h1 { width: min(100%, 410px); margin: 0 0 clamp(12px, 2dvh, 22px); }
+  #title nav, #eventOptions { width: var(--w); }
+  #events h2 { font-size: clamp(40px, 13vw, 75px); white-space: normal; }
+  #events p { max-width: 100%; }
+  #events::before { display: none; }
+  #eventOptions .choice:last-child { min-height: 44px; }
+  #condition {
+    position: relative;
+    inset: auto;
+    height: auto;
+    min-height: 48px;
+    margin: 0 0 0 2px;
+    flex-shrink: 0;
+  }
+  #condition > svg { width: 30px; height: 30px; margin-right: 4px; }
+  #condition strong { font-size: 22px; }
+  #condition small { font-size: 10px; }
+  .location { font-size: 11px; }
+  .metrics {
+    top: calc(var(--safe-top) + 64px);
+    left: calc(var(--safe-left) + var(--edge));
+    gap: 18px;
+  }
+  .metrics small { font-size: 10px; }
+  .metrics b { font-size: 32px; }
+  .metrics > div:first-child { min-width: 4em; }
+  #raceTimer {
+    left: auto;
+    right: calc(var(--safe-right) + var(--edge));
+    top: calc(var(--safe-top) + 66px);
+    transform: skew(-8deg);
+    font-size: 10px;
+    padding: 6px 10px 9px;
+    gap: 6px;
+  }
+  #raceTimer svg { width: 19px; height: 19px; }
+  #raceTimer strong { font-size: 25px; }
+  #banner, #hud.racing #banner { top: calc(var(--safe-top) + 124px); }
+  #hud.racing #startLights { top: 30%; }
+  #lineup { justify-content: flex-start; }
+  #riderOptions { width: min(100%, 430px); gap: 10px; margin-block: auto; }
+  .choiceCard { aspect-ratio: 1.22; }
+  .choiceCard b { font-size: clamp(20px, 5vw, 32px); }
+  #pickHeading { font-size: clamp(32px, 8vw, 48px); }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 575px),
+       (max-width: 700px) and (orientation: landscape) and (max-height: 575px) {
+  :root { --edge: 12px; --touch-size: clamp(48px, 15dvh, 62px); }
+  #home {
+    overflow-y: auto;
+    --row: max(44px, 10dvh);
+    --w: min(48vw, 320px);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: calc(var(--safe-top) + 62px) calc(var(--safe-right) + 20px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 24px);
+  }
+  #title, #events { position: relative; inset: auto; transform: none; flex-shrink: 0; margin-block: auto; }
+  #title h1 { width: min(38vw, 310px); margin: 0 0 10px; }
+  #title nav { display: grid; grid-template-columns: 1fr 1fr; --w: min(77vw, 450px); gap: 8px; }
+  #title .choice { font-size: 21px; padding: 0 12px; }
+  #choices .minutes { display: none; }
+  #events { --row: 44px; --w: min(44vw, 290px); width: min(47vw, 340px); }
+  #events h2 { font-size: 36px; }
+  #events p { font-size: 13px; margin: 8px 0; }
+  #condition { left: auto; right: calc(var(--safe-right) + var(--edge)); bottom: calc(var(--safe-bottom) + 12px); gap: 5px; }
+  #condition > svg { display: none; }
+  #condition strong { font-size: 17px; }
+  .metrics { top: calc(var(--safe-top) + 11px); left: calc(var(--safe-left) + var(--edge)); gap: 14px; }
+  #raceTimer { top: calc(var(--safe-top) + 10px); font-size: 10px; }
+  #banner, #hud.racing #banner { top: calc(var(--safe-top) + 64px); }
+  #callout { bottom: calc(var(--touch-bottom) + var(--touch-size) + 6px); }
+  #diveStatus { left: 50%; bottom: calc(var(--safe-bottom) + 32px); transform: translateX(-50%) skew(-8deg); }
+  #lineup { gap: 10px; justify-content: flex-start; }
+  #pickHeading { font-size: 30px; }
+  #riderOptions { width: min(77vw, 101dvh); margin-block: auto; gap: 8px; }
+  .choiceCard b { font-size: 20px; }
+  #results { width: min(88vw, 600px); }
+  #results h2 { font-size: 36px; }
+  #standings { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #standings > div { font-size: 18px; height: 33px; margin: 0; }
+  #standings small { font-size: 9px; }
+  #finishOptions .choice { font-size: 19px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 660px) {
+  #condition { position: relative; inset: auto; margin-left: 15px; align-self: flex-end; }
+  #title nav { --w: 55vw; }
+  #title .choice { font-size: 18px; gap: 4%; padding: 0 7px; }
+  #condition > div { min-width: 0; }
+  #condition strong { min-width: 0; }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  :root { --edge: 10px; --touch-size: 48px; }
+  #mobile { gap: 8px; }
+  #home { padding-inline: calc(var(--safe-left) + 18px) calc(var(--safe-right) + 18px); }
+  #condition { gap: 5px; }
+  #condition > svg { display: none; }
+  #condition strong { min-width: 0; }
+  #standings small { font-size: 9px; }
+}
 </style>
 </head>
 <body>
@@ -1367,7 +1606,7 @@ h2 {
    <button data-key="KeyC" id="diveTip"><kbd>C</kbd> Dive</button>
    <button data-key="KeyJ" id="switchTip"><kbd>J</kbd> <span id="tipRide"></span></button>
  </div>
- <div id="mobile"><div><button aria-label="Steer left" data-key="KeyA"><svg><use href="#prev"/></svg></button><button aria-label="Steer right" data-key="KeyD"><svg><use href="#next"/></svg></button></div><div><button data-key="KeyC" id="dive"><svg><use href="#down"/></svg></button><button data-key="KeyW" id="gas">Go</button><button aria-label="Jump" data-key="Space"><svg><use href="#up"/></svg></button></div></div>
+ <div id="mobile"><div><button aria-label="Steer left" data-key="KeyA"><svg><use href="#prev"/></svg></button><button aria-label="Steer right" data-key="KeyD"><svg><use href="#next"/></svg></button></div><div><button data-key="KeyC" id="dive" aria-label="Dive"><svg><use href="#down"/></svg><span>Dive</span></button><button data-key="KeyW" id="gas">Go</button><button aria-label="Jump" data-key="Space"><svg><use href="#up"/></svg><span>Jump</span></button></div></div>
 </div>
 <div id="shade" hidden>
  <section id="pauseMenu" hidden>
@@ -2983,11 +3222,13 @@ function initialize() {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
 function resize() {
-  const r = min(devicePixelRatio || 1, 1.65, sqrt(2350000 / (innerWidth * innerHeight))) * resolution;
-  canvas.width = round(innerWidth * r);
-  canvas.height = round(innerHeight * r);
+  const width = max(1, canvas.clientWidth), height = max(1, canvas.clientHeight);
+  const cap = coarse() ? 1150000 : 2350000;
+  const r = min(devicePixelRatio || 1, coarse() ? 1.35 : 1.65, sqrt(cap / (width * height))) * resolution;
+  canvas.width = max(1, round(width * r));
+  canvas.height = max(1, round(height * r));
   gl.viewport(0, 0, canvas.width, canvas.height);
-  renderWidth = innerWidth;
+  renderWidth = width;
 }
 function render() {
   if (!renderWidth) resize();
@@ -4132,6 +4373,7 @@ function raceClock(r) {
 }
 function showNames(p) {
   const labels = el("tags").children;
+  const width = canvas.clientWidth, height = canvas.clientHeight;
   const taken = [];
   for (const a of p.rivals) {
     let label = labels[a.id];
@@ -4143,13 +4385,13 @@ function showNames(p) {
     const w = m[3] * a.x + m[7] * loc[1] + m[11] * a.z + m[15];
     if (w <= 0.1) continue;
     const q = point(m, loc);
-    let x = (1 + q[0] / w) * innerWidth * 0.5,
-      y = (1 - q[1] / w) * innerHeight * 0.5;
-    if (x < 32 || x > innerWidth - 32 || y < innerHeight * 0.21 || y > innerHeight * 0.76) continue;
+    let x = (1 + q[0] / w) * width * 0.5,
+      y = (1 - q[1] / w) * height * 0.5;
+    if (x < 32 || x > width - 32 || y < height * 0.21 || y > height * 0.76) continue;
     if (
-      abs(x - innerWidth * 0.5) < 53 &&
-      y > innerHeight * (p.race.ticks < 0 ? 0.18 : 0.382) &&
-      y < innerHeight * 0.64
+      abs(x - width * 0.5) < 53 &&
+      y > height * (p.race.ticks < 0 ? 0.18 : 0.382) &&
+      y < height * 0.64
     )
       continue;
     let visible = true;
@@ -4276,7 +4518,13 @@ try {
   if (Number.isInteger(saved) && crew[saved]) chosenRider = saved;
   best = max(0, Number(localStorage.getItem("riptideBest")) || 0);
 } catch {}
-const coarse = matchMedia("(pointer:coarse)").matches;
+const touchMode = matchMedia("(pointer:coarse), (max-width:700px)");
+const heldPointers = new Map(), heldKeys = new Map();
+function clearInput() {
+  heldPointers.clear(); heldKeys.clear(); keys = {};
+  document.querySelectorAll(".down").forEach(b => b.classList.remove("down"));
+}
+function coarse() { return touchMode.matches; }
 const bindings = [
   ["Steer / spin in air", "A", "D", "←", "→"],
   ["Accelerate", "W", "↑"],
@@ -4340,9 +4588,8 @@ function show(mode) {
   el("shade").hidden = mode === "lineup" || mode === "home" || mode === "play" || mode === "events";
   el("pauseMenu").hidden = mode !== "pause";
   el("help").hidden = mode !== "help";
-  keys = {};
+  clearInput();
   jumpBuffer = 0;
-  document.querySelectorAll(".down").forEach((x) => x.classList.remove("down"));
   if (mode === "lineup") choose(chosenRider);
   if (mode === "home" || mode === "pause" || mode === "results" || mode === "events") choose(0);
   if (mode === "home" || mode === "events") {
@@ -4398,20 +4645,20 @@ function hud() {
     "  ·  " +
     counted(p.ringCount, "ring");
   let hint = "";
-  if (p.race?.ticks < 0) hint = coarse ? "Hold GO at the start" : "Hold W at the start";
+  if (p.race?.ticks < 0) hint = coarse() ? "Hold GO at the start" : "Hold W at the start";
   else if (p.ski && p.diveTime > 0) hint = "";
   else if (p.race && p.offCourse > 0.36) hint = "Return between the flags";
   else if (p.ski && p.draft > 0.55) hint = "Drafting";
   else if (p.ski && !p.dives && p.time < 10 && p.time > 3.5)
-    hint = "Tap " + (coarse ? "↓" : "C") + " to dive for 3s";
-  else if (p.run) hint = coarse ? "Tap the arrows to steer" : "A / D   ·   Steer toward the water";
-  else if (p.under > 0.4) hint = "Release " + (coarse ? "↓" : "C") + " to surface";
+    hint = "Tap " + (coarse() ? "↓" : "C") + " to dive for 3s";
+  else if (p.run) hint = coarse() ? "Tap the arrows to steer" : "A / D   ·   Steer toward the water";
+  else if (p.under > 0.4) hint = "Release " + (coarse() ? "↓" : "C") + " to surface";
   else if (p.time < (p.ski ? 3.1 : 6.2) && p.pop === 1) hint = "Hit the gold rings for a boost";
   else if (p.faceTime > 0.5) hint = "Riding the face  ·  " + p.faceTime.toFixed(1) + " s";
   else if (p.time > 10 && p.time < 14 && !p.ski)
-    hint = (coarse ? "Tap ↑" : "Space") + "   ·   Jump off a crest";
+    hint = (coarse() ? "Tap ↑" : "Space") + "   ·   Jump off a crest";
   else if (p.time > 17 && p.time < 21 && !p.ski)
-    hint = "Hold " + (coarse ? "↓" : "C") + "   ·   Dive below the swell";
+    hint = "Hold " + (coarse() ? "↓" : "C") + "   ·   Dive below the swell";
   else if (p.time > 24 && p.time < 28 && !p.ski) hint = "Hold a turn to catch a wave";
   if (p.notice > 0 || p.air || (firstPerson && p.faceTime === 0 && p.under < 0.4)) hint = "";
   if (el("callout").textContent !== hint) el("callout").textContent = hint;
@@ -4594,17 +4841,28 @@ function press(key) {
 }
 document.querySelectorAll("[data-key]").forEach((b) => {
   // Touch buttons and the desktop key hints share the same controls.
-  const releaseButton = () => {
-    keys[b.dataset.key] = false;
-    b.classList.remove("down");
+  const key = b.dataset.key;
+  const updateButton = () => {
+    const held = [...heldPointers.values()].some(x => x === b) || heldKeys.get(b) === key;
+    b.classList.toggle("down", held);
+    keys[key] = heldKeys.has(key) || [...heldKeys.values()].includes(key) ||
+      [...heldPointers.values()].some(x => x.dataset.key === key);
+  };
+  const releaseButton = (e) => {
+    if (e && "pointerId" in e) {
+      if (heldPointers.get(e.pointerId) !== b) return;
+      heldPointers.delete(e.pointerId);
+    } else heldKeys.delete(b);
+    updateButton();
   };
   b.onkeydown = (e) => {
     if (e.code !== "Space" && e.code !== "Enter") return;
     e.preventDefault();
     e.stopPropagation();
-    if (!e.repeat) {
-      press(b.dataset.key);
-      b.classList.add("down");
+    if (!e.repeat && state === "play") {
+      heldKeys.set(b, key);
+      if (!keys[key]) press(key);
+      updateButton();
     }
   };
   b.onkeyup = (e) => {
@@ -4613,9 +4871,11 @@ document.querySelectorAll("[data-key]").forEach((b) => {
   b.onblur = releaseButton;
   b.onpointerdown = (e) => {
     e.preventDefault();
+    if (state !== "play" || e.button > 0) return;
     b.setPointerCapture(e.pointerId);
-    press(b.dataset.key);
-    b.classList.add("down");
+    heldPointers.set(e.pointerId, b);
+    if (!keys[key]) press(key);
+    updateButton();
   };
   b.onlostpointercapture = b.onpointerup = b.onpointercancel = releaseButton;
 });
@@ -4652,7 +4912,10 @@ window.addEventListener("keydown", (e) => {
   if (state === "play") {
     if (k === "Escape" || k === "KeyP") act("pause");
     else if (k === "KeyV") act("camera");
-    else press(k);
+    else {
+      heldKeys.set(k, k);
+      if (!keys[k]) press(k);
+    }
   } else if (state === "help") {
     if (k === "Escape" || k === "Enter" || k === "Space") act("close");
   } else {
@@ -4674,14 +4937,25 @@ window.addEventListener("keydown", (e) => {
 });
 if (!document.fullscreenEnabled) document.querySelector("[data-do=full]").hidden = true;
 window.addEventListener("keyup", (e) => {
-  keys[e.code] = false;
+  heldKeys.delete(e.code);
+  keys[e.code] = [...heldKeys.values()].includes(e.code) ||
+    [...heldPointers.values()].some(b => b.dataset.key === e.code);
 });
 window.addEventListener("blur", () => {
   if (state === "play") act("pause");
 });
-window.addEventListener("resize", () => {
+function sizeChanged() {
   renderWidth = 0;
-  if (state === "pause") render();
+  if (state === "pause" && ready) render();
+}
+window.addEventListener("resize", sizeChanged);
+window.visualViewport?.addEventListener("resize", sizeChanged);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state === "play") act("pause");
+});
+window.addEventListener("orientationchange", () => {
+  clearInput();
+  sizeChanged();
 });
 document.addEventListener("fullscreenchange", () => {
   el("fsIcon").setAttribute("href", document.fullscreenElement ? "#shrink" : "#expand");

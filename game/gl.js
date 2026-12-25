@@ -513,11 +513,13 @@ function initialize() {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
 function resize() {
-  const r = min(devicePixelRatio || 1, 1.65, sqrt(2350000 / (innerWidth * innerHeight))) * resolution;
-  canvas.width = round(innerWidth * r);
-  canvas.height = round(innerHeight * r);
+  const width = max(1, canvas.clientWidth), height = max(1, canvas.clientHeight);
+  const cap = coarse() ? 1150000 : 2350000;
+  const r = min(devicePixelRatio || 1, coarse() ? 1.35 : 1.65, sqrt(cap / (width * height))) * resolution;
+  canvas.width = max(1, round(width * r));
+  canvas.height = max(1, round(height * r));
   gl.viewport(0, 0, canvas.width, canvas.height);
-  renderWidth = innerWidth;
+  renderWidth = width;
 }
 function render() {
   if (!renderWidth) resize();

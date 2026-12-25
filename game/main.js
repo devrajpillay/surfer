@@ -16,7 +16,13 @@ try {
   if (Number.isInteger(saved) && crew[saved]) chosenRider = saved;
   best = max(0, Number(localStorage.getItem("riptideBest")) || 0);
 } catch {}
-const coarse = matchMedia("(pointer:coarse)").matches;
+const touchMode = matchMedia("(pointer:coarse), (max-width:700px)");
+const heldPointers = new Map(), heldKeys = new Map();
+function clearInput() {
+  heldPointers.clear(); heldKeys.clear(); keys = {};
+  document.querySelectorAll(".down").forEach(b => b.classList.remove("down"));
+}
+function coarse() { return touchMode.matches; }
 const bindings = [
   ["Steer / spin in air", "A", "D", "←", "→"],
   ["Accelerate", "W", "↑"],
@@ -80,9 +86,8 @@ function show(mode) {
   el("shade").hidden = mode === "lineup" || mode === "home" || mode === "play" || mode === "events";
   el("pauseMenu").hidden = mode !== "pause";
   el("help").hidden = mode !== "help";
-  keys = {};
+  clearInput();
   jumpBuffer = 0;
-  document.querySelectorAll(".down").forEach((x) => x.classList.remove("down"));
   if (mode === "lineup") choose(chosenRider);
   if (mode === "home" || mode === "pause" || mode === "results" || mode === "events") choose(0);
   if (mode === "home" || mode === "events") {
@@ -138,20 +143,20 @@ function hud() {
     "  ·  " +
     counted(p.ringCount, "ring");
   let hint = "";
-  if (p.race?.ticks < 0) hint = coarse ? "Hold GO at the start" : "Hold W at the start";
+  if (p.race?.ticks < 0) hint = coarse() ? "Hold GO at the start" : "Hold W at the start";
   else if (p.ski && p.diveTime > 0) hint = "";
   else if (p.race && p.offCourse > 0.36) hint = "Return between the flags";
   else if (p.ski && p.draft > 0.55) hint = "Drafting";
   else if (p.ski && !p.dives && p.time < 10 && p.time > 3.5)
-    hint = "Tap " + (coarse ? "↓" : "C") + " to dive for 3s";
-  else if (p.run) hint = coarse ? "Tap the arrows to steer" : "A / D   ·   Steer toward the water";
-  else if (p.under > 0.4) hint = "Release " + (coarse ? "↓" : "C") + " to surface";
+    hint = "Tap " + (coarse() ? "↓" : "C") + " to dive for 3s";
+  else if (p.run) hint = coarse() ? "Tap the arrows to steer" : "A / D   ·   Steer toward the water";
+  else if (p.under > 0.4) hint = "Release " + (coarse() ? "↓" : "C") + " to surface";
   else if (p.time < (p.ski ? 3.1 : 6.2) && p.pop === 1) hint = "Hit the gold rings for a boost";
   else if (p.faceTime > 0.5) hint = "Riding the face  ·  " + p.faceTime.toFixed(1) + " s";
   else if (p.time > 10 && p.time < 14 && !p.ski)
-    hint = (coarse ? "Tap ↑" : "Space") + "   ·   Jump off a crest";
+    hint = (coarse() ? "Tap ↑" : "Space") + "   ·   Jump off a crest";
   else if (p.time > 17 && p.time < 21 && !p.ski)
-    hint = "Hold " + (coarse ? "↓" : "C") + "   ·   Dive below the swell";
+    hint = "Hold " + (coarse() ? "↓" : "C") + "   ·   Dive below the swell";
   else if (p.time > 24 && p.time < 28 && !p.ski) hint = "Hold a turn to catch a wave";
   if (p.notice > 0 || p.air || (firstPerson && p.faceTime === 0 && p.under < 0.4)) hint = "";
   if (el("callout").textContent !== hint) el("callout").textContent = hint;
@@ -334,17 +339,28 @@ function press(key) {
 }
 document.querySelectorAll("[data-key]").forEach((b) => {
   // Touch buttons and the desktop key hints share the same controls.
-  const releaseButton = () => {
-    keys[b.dataset.key] = false;
-    b.classList.remove("down");
+  const key = b.dataset.key;
+  const updateButton = () => {
+    const held = [...heldPointers.values()].some(x => x === b) || heldKeys.get(b) === key;
+    b.classList.toggle("down", held);
+    keys[key] = heldKeys.has(key) || [...heldKeys.values()].includes(key) ||
+      [...heldPointers.values()].some(x => x.dataset.key === key);
+  };
+  const releaseButton = (e) => {
+    if (e && "pointerId" in e) {
+      if (heldPointers.get(e.pointerId) !== b) return;
+      heldPointers.delete(e.pointerId);
+    } else heldKeys.delete(b);
+    updateButton();
   };
   b.onkeydown = (e) => {
     if (e.code !== "Space" && e.code !== "Enter") return;
     e.preventDefault();
     e.stopPropagation();
-    if (!e.repeat) {
-      press(b.dataset.key);
-      b.classList.add("down");
+    if (!e.repeat && state === "play") {
+      heldKeys.set(b, key);
+      if (!keys[key]) press(key);
+      updateButton();
     }
   };
   b.onkeyup = (e) => {
@@ -353,9 +369,11 @@ document.querySelectorAll("[data-key]").forEach((b) => {
   b.onblur = releaseButton;
   b.onpointerdown = (e) => {
     e.preventDefault();
+    if (state !== "play" || e.button > 0) return;
     b.setPointerCapture(e.pointerId);
-    press(b.dataset.key);
-    b.classList.add("down");
+    heldPointers.set(e.pointerId, b);
+    if (!keys[key]) press(key);
+    updateButton();
   };
   b.onlostpointercapture = b.onpointerup = b.onpointercancel = releaseButton;
 });
@@ -392,7 +410,10 @@ window.addEventListener("keydown", (e) => {
   if (state === "play") {
     if (k === "Escape" || k === "KeyP") act("pause");
     else if (k === "KeyV") act("camera");
-    else press(k);
+    else {
+      heldKeys.set(k, k);
+      if (!keys[k]) press(k);
+    }
   } else if (state === "help") {
     if (k === "Escape" || k === "Enter" || k === "Space") act("close");
   } else {
@@ -414,14 +435,25 @@ window.addEventListener("keydown", (e) => {
 });
 if (!document.fullscreenEnabled) document.querySelector("[data-do=full]").hidden = true;
 window.addEventListener("keyup", (e) => {
-  keys[e.code] = false;
+  heldKeys.delete(e.code);
+  keys[e.code] = [...heldKeys.values()].includes(e.code) ||
+    [...heldPointers.values()].some(b => b.dataset.key === e.code);
 });
 window.addEventListener("blur", () => {
   if (state === "play") act("pause");
 });
-window.addEventListener("resize", () => {
+function sizeChanged() {
   renderWidth = 0;
-  if (state === "pause") render();
+  if (state === "pause" && ready) render();
+}
+window.addEventListener("resize", sizeChanged);
+window.visualViewport?.addEventListener("resize", sizeChanged);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state === "play") act("pause");
+});
+window.addEventListener("orientationchange", () => {
+  clearInput();
+  sizeChanged();
 });
 document.addEventListener("fullscreenchange", () => {
   el("fsIcon").setAttribute("href", document.fullscreenElement ? "#shrink" : "#expand");

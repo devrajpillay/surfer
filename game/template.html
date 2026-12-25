@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <title>Riptide · Palm Bay</title>
 <link rel="icon" href="data:,">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081423">
 <style>@@ui.css@@
-@@lineup.css@@</style>
+@@lineup.css@@
+@@mobile.css@@</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -81,7 +82,7 @@
    <button data-key="KeyC" id="diveTip"><kbd>C</kbd> Dive</button>
    <button data-key="KeyJ" id="switchTip"><kbd>J</kbd> <span id="tipRide"></span></button>
  </div>
- <div id="mobile"><div><button aria-label="Steer left" data-key="KeyA"><svg><use href="#prev"/></svg></button><button aria-label="Steer right" data-key="KeyD"><svg><use href="#next"/></svg></button></div><div><button data-key="KeyC" id="dive"><svg><use href="#down"/></svg></button><button data-key="KeyW" id="gas">Go</button><button aria-label="Jump" data-key="Space"><svg><use href="#up"/></svg></button></div></div>
+ <div id="mobile"><div><button aria-label="Steer left" data-key="KeyA"><svg><use href="#prev"/></svg></button><button aria-label="Steer right" data-key="KeyD"><svg><use href="#next"/></svg></button></div><div><button data-key="KeyC" id="dive" aria-label="Dive"><svg><use href="#down"/></svg><span>Dive</span></button><button data-key="KeyW" id="gas">Go</button><button aria-label="Jump" data-key="Space"><svg><use href="#up"/></svg><span>Jump</span></button></div></div>
 </div>
 <div id="shade" hidden>
  <section id="pauseMenu" hidden>

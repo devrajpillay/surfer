@@ -16,6 +16,7 @@ function raceClock(r) {
 }
 function showNames(p) {
   const labels = el("tags").children;
+  const width = canvas.clientWidth, height = canvas.clientHeight;
   const taken = [];
   for (const a of p.rivals) {
     let label = labels[a.id];
@@ -27,13 +28,13 @@ function showNames(p) {
     const w = m[3] * a.x + m[7] * loc[1] + m[11] * a.z + m[15];
     if (w <= 0.1) continue;
     const q = point(m, loc);
-    let x = (1 + q[0] / w) * innerWidth * 0.5,
-      y = (1 - q[1] / w) * innerHeight * 0.5;
-    if (x < 32 || x > innerWidth - 32 || y < innerHeight * 0.21 || y > innerHeight * 0.76) continue;
+    let x = (1 + q[0] / w) * width * 0.5,
+      y = (1 - q[1] / w) * height * 0.5;
+    if (x < 32 || x > width - 32 || y < height * 0.21 || y > height * 0.76) continue;
     if (
-      abs(x - innerWidth * 0.5) < 53 &&
-      y > innerHeight * (p.race.ticks < 0 ? 0.18 : 0.382) &&
-      y < innerHeight * 0.64
+      abs(x - width * 0.5) < 53 &&
+      y > height * (p.race.ticks < 0 ? 0.18 : 0.382) &&
+      y < height * 0.64
     )
       continue;
     let visible = true;
